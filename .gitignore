@@ -1,0 +1,15 @@
+node_modules/
+.next/
+out/
+coverage/
+.env
+.env.local
+data/*.sqlite
+data/*.sqlite-shm
+data/*.sqlite-wal
+data/generated/
+data/.model-profiles.json
+data/.model-profiles.key
+data/.model-profiles.json.tmp
+*.log
+.DS_Store
