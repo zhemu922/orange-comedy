@@ -1,27 +1,29 @@
-# drama-skills upstream adaptation
+# drama-skills upstream integration
 
-OrangeComedy adapts applicable workflow methods from [zenstory-ai/drama-skills](https://github.com/zenstory-ai/drama-skills), MIT licensed. The project keeps its own Chinese prompts, JSON schemas, persistence model, and user-editable skills rather than importing upstream skill files verbatim. `production-contract.md` is loaded with every stage so provenance, user intent, persistence truth, output schemas, and revision rules stay consistent.
+OrangeComedy now vendors the upstream MIT Skill files from [zenstory-ai/drama-skills](https://github.com/zenstory-ai/drama-skills) and loads them verbatim for the five production stages. The repository is the source of the writing and production method; OrangeComedy only adds its local JSON output contract, persistence fields, timeout/retry behavior, and user-editable custom Skill layer so the existing application can save and revise the result. The original MIT notice is preserved in `skills/licenses/zenstory-drama-skills-MIT.txt` and `skills/upstream/drama-skills/LICENSE`.
+
+For story development and screenplay writing, the project also vendors the MIT [jtydhr88/screenwriting-skills](https://github.com/jtydhr88/screenwriting-skills) library. Its workflow, series-engine, story-structure, scene-craft, dialogue and Chinese-series methods are loaded as additional upstream references; the full 26-skill library remains available under `skills/upstream/screenwriting-skills/` without turning every specialist skill into a conflicting always-on prompt.
 
 ## Methods used
 
 | Upstream skill | OrangeComedy integration |
 | --- | --- |
 | `short-drama` | Stage selection is represented by the existing story, script, character, storyboard, and review skills. |
-| `short-drama-develop` | Creator constraints, story engine, serialized causal arc, terminal-episode resolution, per-episode entry/goal/obstacle/turn/result/exit pressure, and source-vs-invention boundaries are in `story-architecture.md` and the pipeline prompts. |
-| `short-drama-write` | Visible, performable action; scene-level cause and consequence; dialogue intent; short-form story density; duration estimated from performance are in `screenwriting.md`. |
-| `short-drama-assets` | Stable identity, story-backed appearance variants, shot-level state, prop ownership, and honest reference-asset tracking are in `character-design.md` and `storyboard.md`. |
-| `short-drama-image-prompts` | Static keyframe prompts are separated from movement and include subject, appearance, pose, composition, setting, lighting, and style. This is applied in `storyboard.md`. |
-| `short-drama-storyboard` | Script traceability, shot purpose, start/action/end states, visible hand-offs, framing, sound, and performable timing are in `storyboard.md` and the pipeline. |
-| `short-drama-video-prompts` | Video prompts describe one continuous action with stable visual anchors and explicit beginning/end states, separate from the static image prompt. |
+| `short-drama-develop` | Loaded verbatim from `skills/upstream/drama-skills/short-drama-develop/SKILL.md`, with selected series-engine and series-structure methods from `screenwriting-skills`; the pipeline adds the local JSON schema and project state as input. |
+| `short-drama-write` | Loaded verbatim from `skills/upstream/drama-skills/short-drama-write/SKILL.md`, with selected story-structure, scene-craft, dialogue and Chinese-series methods from `screenwriting-skills`; the pipeline adds the local JSON schema, episode context and duration contract. |
+| `short-drama-assets` | Loaded verbatim from `skills/upstream/drama-skills/short-drama-assets/SKILL.md`; the existing character schema stores its stable identity and visual contract. |
+| `short-drama-image-prompts` | The upstream skill remains vendored as a reference for the storyboard stage; image and video prompt fields stay separate in OrangeComedy. |
+| `short-drama-storyboard` | Loaded verbatim from `skills/upstream/drama-skills/short-drama-storyboard/SKILL.md`; the pipeline adds the local structured shot schema. |
+| `short-drama-video-prompts` | The upstream skill remains vendored as a reference for the storyboard stage; video prompts are stored separately from static keyframe prompts. |
 | `short-drama-produce` | The existing job pipeline records model/tool activity and checkpoints created story, episode, character, script, and shot data as each stage completes. |
-| `short-drama-review` | Evidence-based checks of continuity, causality, filming feasibility, script-to-shot alignment, and generation readiness are in `continuity-review.md`. |
+| `short-drama-review` | Loaded verbatim from `skills/upstream/drama-skills/short-drama-review/SKILL.md`; the pipeline adds the local review JSON schema. |
 | `short-drama-novel-analyze` | Source fact vs inference vs adaptation boundaries are applied to text a user provides in chat. Full manuscript ingestion, chunk indexing, and source-span citations are not present yet. |
 | `short-drama-breakdown` | No separate screenplay/PDF/media breakdown stage is exposed; reusable continuity and shot coverage checks are applied after OrangeComedy creates its own script. |
 | `short-drama-edit` | Not integrated as a full timeline/audio/subtitle editing workflow. The current renderer's assembly capability remains distinct from an interactive editing skill. |
 
 ## Scope
 
-These adaptations guide generation and review; they do not add upstream code, models, media providers, or unsupported file-ingestion and editing features. Output continues to follow OrangeComedy's local Skill schemas so generated work can be saved and edited by the existing application.
+The upstream files are used as the production method, not paraphrased prompt copies. OrangeComedy's adapter supplies only the application boundary: JSON schemas, database persistence, model/tool calls, and editable custom overlays. Upstream references and scripts are vendored alongside each Skill so future upgrades can be diffed rather than silently rewritten.
 
 ## License
 

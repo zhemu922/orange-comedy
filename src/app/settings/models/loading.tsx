@@ -1,6 +1,9 @@
 export default function ModelSettingsLoading() {
   return (
-    <main className="model-settings-page model-settings-route-loading" aria-label="正在打开模型中心">
+    <main
+      className="model-settings-page model-settings-route-loading"
+      aria-label="正在打开模型中心"
+    >
       <aside className="model-settings-sidebar" aria-hidden="true">
         <div className="model-loading-brand" />
         <div className="model-loading-line" />

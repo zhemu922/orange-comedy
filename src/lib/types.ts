@@ -11,6 +11,7 @@ export interface ProjectRecord {
   aspectRatio: string;
   episodeCount: number;
   targetDuration: number;
+  creativeBrief: CreativeConversationMemory | null;
   status: ProjectStatus;
   generationMode: "ai" | "demo";
   finalVideoPath: string | null;
@@ -19,6 +20,13 @@ export interface ProjectRecord {
   deletedAt: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface CreativeConversationMemory {
+  confirmedFacts: string[];
+  workingAssumptions: string[];
+  openQuestions: string[];
+  summary: string;
 }
 
 export interface StoryBible {
@@ -128,6 +136,18 @@ export interface ProjectChatRecord {
   createdAt: string;
 }
 
+export interface CreationSessionRecord {
+  id: string;
+  presetId: string | null;
+  currentDraft: Record<string, unknown> | null;
+  creativeBrief: CreativeConversationMemory | null;
+  awaitingConfirmation: boolean;
+  status: "draft" | "created";
+  projectId: string | null;
+  messages: ProjectChatRecord[];
+  updatedAt: string;
+}
+
 export type ModelKind = "text" | "image";
 export type VendorModelKind = ModelKind | "video";
 
@@ -153,7 +173,10 @@ export interface ModelVendor {
   videoAdapter?: VendorVideoAdapter;
 }
 
-export type VendorVideoAdapter = Omit<VideoModelSettings, "vendorId" | "name" | "baseUrl" | "model" | "modelsPath" | "availableModels" | "hasApiKey">;
+export type VendorVideoAdapter = Omit<
+  VideoModelSettings,
+  "vendorId" | "name" | "baseUrl" | "model" | "modelsPath" | "availableModels" | "hasApiKey"
+>;
 
 export interface ModelAssignments {
   text: { vendorId: string; modelId: string } | null;
@@ -223,10 +246,27 @@ export interface JobRecord {
   stage: string;
   progress: number;
   error: string | null;
+  payload?: Record<string, unknown> | null;
+  workerId?: string | null;
   createdAt: string;
   updatedAt: string;
   events: JobEvent[];
 }
+
+export type JobProgressSnapshot = Pick<
+  JobRecord,
+  | "id"
+  | "projectId"
+  | "kind"
+  | "status"
+  | "stage"
+  | "progress"
+  | "error"
+  | "createdAt"
+  | "updatedAt"
+> & {
+  latestEvent: JobEvent | null;
+};
 
 export interface ErrorLogRecord {
   id: string;
