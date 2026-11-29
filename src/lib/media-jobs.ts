@@ -5,6 +5,7 @@ import {
   getProject,
   setJobProgress,
   updateCharacterImage,
+  updateEpisodeVideo,
   updateProject,
   updateShotMedia,
 } from "@/lib/database";
@@ -127,14 +128,23 @@ export async function runQueuedMediaJob(job: JobRecord) {
     ? job.payload.shotIds.filter((value): value is string => typeof value === "string")
     : [];
   const selected = requested.length ? new Set(requested) : null;
+  const episodeId = typeof job.payload?.episodeId === "string" ? job.payload.episodeId : undefined;
+  if (episodeId && !project.episodes.some((episode) => episode.id === episodeId))
+    throw new Error("原任务的分集已不存在，请刷新项目后重新选择。");
+  const scope = project.shots.filter((shot) => !episodeId || shot.episodeId === episodeId);
+  if (requested.some((id) => !scope.some((shot) => shot.id === id)))
+    throw new Error("原任务的镜头范围已变化，已停止生成以保护现有内容。");
+  if (!scope.length) throw new Error("没有可处理的镜头。");
   const skipExisting = job.payload?.skipExisting === true;
-  const shots = project.shots.filter(
-    (shot) => (!selected || selected.has(shot.id)) && (!skipExisting || !shot.videoPath),
-  );
-  if (!shots.length) throw new Error("没有可渲染的镜头；请刷新项目后重试。");
-  if (provider === "comfyui" && !comfyVideoConfigured())
+  const assembleOnly = job.payload?.assembleOnly === true;
+  const shots = assembleOnly
+    ? []
+    : scope.filter(
+        (shot) => (!selected || selected.has(shot.id)) && (!skipExisting || !shot.videoPath),
+      );
+  if (shots.length && provider === "comfyui" && !comfyVideoConfigured())
     throw new Error("ComfyUI 配置已失效，请检查视频工作流后重试。");
-  if (provider === "video-model" && !videoModelConfigured())
+  if (shots.length && provider === "video-model" && !videoModelConfigured())
     throw new Error("视频模型配置已失效，请检查模型分配后重试。");
   const providerLabel =
     provider === "comfyui" ? "ComfyUI" : (getDirectVideoModelConfig()?.name ?? "视频模型");
@@ -160,6 +170,7 @@ export async function runQueuedMediaJob(job: JobRecord) {
         });
       }
       if (!(await ffmpegAvailable())) {
+        if (assembleOnly) throw new Error("没有找到 FFmpeg，无法合成视频；已保存的片段仍保留。");
         onProgress(
           "逐镜头视频已保存在本地；当前环境没有 FFmpeg，因此暂未合成为单个 MP4。",
           "video_model.local_save",
@@ -168,20 +179,24 @@ export async function runQueuedMediaJob(job: JobRecord) {
         return;
       }
       const latestProject = getProject(project.id);
-      const latestShots = latestProject?.shots ?? [];
+      const latestShots =
+        latestProject?.shots.filter((shot) => !episodeId || shot.episodeId === episodeId) ?? [];
       const paths = latestShots
         .map((shot) => shot.videoPath)
         .filter((path): path is string => Boolean(path));
       if (latestShots.length && paths.length === latestShots.length) {
         onProgress("镜头素材齐备，FFmpeg 正在合成为单个成片文件", "ffmpeg.concat", "FFmpeg");
         const finalVideoPath = await assembleFinalVideo(paths, project.aspectRatio);
-        updateProject(project.id, { finalVideoPath });
-      } else
+        if (episodeId) updateEpisodeVideo(episodeId, finalVideoPath);
+        else updateProject(project.id, { finalVideoPath });
+      } else {
+        if (assembleOnly) throw new Error("分集镜头已变化，请刷新后补齐片段再合成。");
         onProgress(
           "所选视频片段已保存在本地；完整镜头齐备后可生成整片。",
           "video_model.local_save",
           providerLabel,
         );
+      }
     },
     providerLabel,
   );

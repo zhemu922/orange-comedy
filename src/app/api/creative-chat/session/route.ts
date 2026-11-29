@@ -1,14 +1,18 @@
 import { authorizeApiRequest } from "@/lib/access-auth";
 import { NextResponse } from "next/server";
-import { createCreationSession, getCreationSession } from "@/lib/database";
+import {
+  appendCreationSessionMessage,
+  createCreationSession,
+  deleteCreativeSession,
+  getCreationSession,
+  getProject,
+} from "@/lib/database";
+import {
+  parseCreativeSessionInput,
+  parseCreativeSessionMessageInput,
+} from "@/lib/request-validation";
 
 export const runtime = "nodejs";
-
-type RecordValue = Record<string, unknown>;
-
-function isRecord(value: unknown): value is RecordValue {
-  return Boolean(value && typeof value === "object" && !Array.isArray(value));
-}
 
 function isSessionId(value: unknown): value is string {
   return (
@@ -20,28 +24,28 @@ function isSessionId(value: unknown): value is string {
 export async function POST(request: Request) {
   const authResponse = authorizeApiRequest(request);
   if (authResponse) return authResponse;
-  const body = (await request.json().catch(() => null)) as RecordValue | null;
-  if (!body || !isSessionId(body.id)) {
-    return NextResponse.json({ error: "创作会话编号无效。" }, { status: 400 });
-  }
-  const greeting = isRecord(body.greeting) ? body.greeting : {};
-  const text = typeof greeting.text === "string" ? greeting.text.trim().slice(0, 4_000) : "";
-  if (!text) return NextResponse.json({ error: "创作会话需要一条开场消息。" }, { status: 400 });
-
-  const metadata: RecordValue = {};
-  if (Array.isArray(greeting.quickReplies)) {
-    metadata.quickReplies = greeting.quickReplies
-      .filter((item): item is string => typeof item === "string")
-      .slice(0, 8)
-      .map((item) => item.slice(0, 120));
-  }
-  const currentDraft = isRecord(body.currentDraft) ? body.currentDraft : null;
+  const parsed = parseCreativeSessionInput(await request.json().catch(() => null));
+  if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
+  const input = parsed.data;
+  if (input.projectId && !getProject(input.projectId))
+    return NextResponse.json({ error: "项目不存在或已在回收站。" }, { status: 404 });
   const session = createCreationSession({
-    id: body.id,
-    presetId: typeof body.presetId === "string" ? body.presetId.slice(0, 80) : null,
-    currentDraft,
-    greeting: { role: "assistant", text, metadata: Object.keys(metadata).length ? metadata : null },
+    id: input.id,
+    conversationType: input.conversationType,
+    projectId: input.projectId,
+    presetId: input.presetId,
+    currentDraft: input.currentDraft,
+    greeting: input.greeting
+      ? {
+          role: input.greeting.role,
+          text: input.greeting.text,
+          metadata: input.greeting.metadata,
+        }
+      : undefined,
+    messages: input.messages,
   });
+  if (session.conversationType !== input.conversationType || session.projectId !== input.projectId)
+    return NextResponse.json({ error: "创作会话编号已被使用，请重新开始。" }, { status: 409 });
   return NextResponse.json({ session }, { status: 201, headers: { "Cache-Control": "no-store" } });
 }
 
@@ -53,4 +57,29 @@ export async function GET(request: Request) {
   const session = getCreationSession(id);
   if (!session) return NextResponse.json({ error: "创作会话不存在。" }, { status: 404 });
   return NextResponse.json({ session }, { headers: { "Cache-Control": "no-store" } });
+}
+
+export async function PATCH(request: Request) {
+  const authResponse = authorizeApiRequest(request);
+  if (authResponse) return authResponse;
+  const id = new URL(request.url).searchParams.get("sessionId");
+  if (!isSessionId(id)) return NextResponse.json({ error: "创作会话编号无效。" }, { status: 400 });
+  const session = getCreationSession(id);
+  if (!session || session.status !== "created" || !session.projectId)
+    return NextResponse.json({ error: "项目会话不存在。" }, { status: 404 });
+  const parsed = parseCreativeSessionMessageInput(await request.json().catch(() => null));
+  if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
+  if (!appendCreationSessionMessage(id, parsed.data))
+    return NextResponse.json({ error: "无法保存这条会话消息。" }, { status: 409 });
+  return NextResponse.json({ ok: true });
+}
+
+export async function DELETE(request: Request) {
+  const authResponse = authorizeApiRequest(request);
+  if (authResponse) return authResponse;
+  const id = new URL(request.url).searchParams.get("sessionId");
+  if (!isSessionId(id)) return NextResponse.json({ error: "创作会话编号无效。" }, { status: 400 });
+  if (!deleteCreativeSession(id))
+    return NextResponse.json({ error: "创作会话不存在。" }, { status: 404 });
+  return NextResponse.json({ ok: true });
 }

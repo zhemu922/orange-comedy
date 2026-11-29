@@ -1,0 +1,241 @@
+/* Embedded model-center typography and section details. */
+.model-settings-embedded .model-page-title-row h1 {
+  font-size: clamp(30px, 3vw, 38px);
+  line-height: 1.2;
+}
+.model-settings-embedded .model-page-title-row p {
+  font-size: 14px;
+}
+.model-settings-embedded .model-page-kicker {
+  font-size: 10px;
+  letter-spacing: 1.05px;
+}
+.model-settings-embedded .model-page-connection-summary span {
+  min-height: 34px;
+  padding: 7px 10px;
+  font-size: 12px;
+}
+.model-settings-embedded .catalog-toolbar,
+.model-settings-embedded .error-logs-toolbar {
+  align-items: center;
+  padding: 18px 20px;
+  border-radius: 14px;
+}
+.model-settings-embedded .catalog-toolbar b,
+.model-settings-embedded .error-logs-toolbar b {
+  font-size: 15px;
+}
+.model-settings-embedded .catalog-toolbar span,
+.model-settings-embedded .error-logs-toolbar span {
+  font-size: 12px;
+  line-height: 1.55;
+}
+.model-settings-embedded .catalog-toolbar .ui-button,
+.model-settings-embedded .error-logs-toolbar .ui-button {
+  min-height: 40px;
+}
+.model-settings-embedded .privacy-note {
+  padding: 12px 14px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.model-settings-embedded .vendor-form,
+.model-settings-embedded .assignments-body {
+  padding: 24px !important;
+  border-radius: 14px;
+}
+.model-settings-embedded .settings-field {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.model-settings-embedded .secret-input {
+  min-height: 42px;
+  font-size: 13px;
+}
+.model-settings-embedded .video-provider-intro b,
+.model-settings-embedded .assignment-card-title b {
+  font-size: 15px;
+}
+.model-settings-embedded .video-provider-intro p,
+.model-settings-embedded .assignment-card p,
+.model-settings-embedded .assignment-current,
+.model-settings-embedded .assignment-no-models > span {
+  font-size: 12px;
+  line-height: 1.65;
+}
+.model-settings-embedded .assignment-card {
+  padding: 20px;
+  border-radius: 12px;
+}
+.model-settings-embedded .assignment-card-title span {
+  font-size: 11px;
+}
+.model-settings-embedded .assignment-tabs .video-engine-tab {
+  min-height: 44px;
+  font-size: 12px;
+}
+.model-settings-embedded .assignment-tabs .video-engine-tab small {
+  font-size: 11px;
+}
+.model-settings-embedded .assignment-no-models {
+  padding: 14px;
+}
+.model-settings-embedded .model-catalog-page,
+.model-settings-embedded .error-logs-panel {
+  gap: 14px;
+}
+.model-settings-embedded .catalog-search-control,
+.model-settings-embedded .catalog-select {
+  min-height: 44px;
+  padding-inline: 12px;
+}
+.model-settings-embedded .catalog-search-control > span,
+.model-settings-embedded .catalog-select > span {
+  font-size: 11px;
+}
+.model-settings-embedded .catalog-add-model {
+  padding: 14px 16px;
+  border-radius: 12px;
+}
+.model-settings-embedded .catalog-add-model .ui-collapsible-trigger {
+  font-size: 12px;
+}
+.model-settings-embedded .catalog-add-model .ui-button {
+  min-height: 40px;
+}
+.model-settings-embedded .model-catalog-page,
+.model-settings-embedded .catalog-list-section {
+  min-height: 0;
+  flex: 1 1 0;
+}
+.model-settings-embedded .model-catalog-page > :not(.catalog-list-section),
+.model-settings-embedded .catalog-list-heading,
+.model-settings-embedded .catalog-model-row {
+  flex: 0 0 auto;
+}
+.model-settings-embedded .catalog-model-list {
+  flex: 1 1 0;
+  max-height: none;
+  padding-bottom: 1px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.model-settings-embedded .error-log-list {
+  max-height: none;
+  overflow: visible;
+  border-radius: 14px;
+}
+.model-settings-embedded .catalog-model-row {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px 18px;
+}
+.model-settings-embedded .catalog-model-main {
+  gap: 12px;
+}
+.model-settings-embedded .catalog-model-main b {
+  font-size: 12px;
+}
+.model-settings-embedded .catalog-model-main code {
+  font-size: 11px;
+}
+.model-settings-embedded .catalog-vendor-name {
+  max-width: 130px;
+  padding: 5px 8px;
+  font-size: 10px;
+}
+.model-settings-embedded .catalog-capabilities {
+  gap: 9px 12px;
+}
+.model-settings-embedded .catalog-capabilities label {
+  font-size: 11px;
+}
+.model-settings-embedded .catalog-empty {
+  border-radius: 14px;
+}
+.model-settings-embedded .catalog-empty > b {
+  font-size: 15px;
+}
+.model-settings-embedded .catalog-empty > span {
+  font-size: 12px;
+}
+.model-settings-embedded .error-log-search {
+  min-height: 44px;
+}
+
+.model-settings-embedded .error-log-search > span {
+  font-size: 12px;
+}
+.model-settings-embedded .error-log-item {
+  padding: 17px 19px;
+}
+.model-settings-embedded .error-log-item-head b {
+  font-size: 13px;
+}
+.model-settings-embedded .error-log-item-head div span,
+.model-settings-embedded .error-log-item time,
+.model-settings-embedded .error-log-code {
+  font-size: 11px;
+}
+.model-settings-embedded .error-log-item p {
+  margin-top: 12px;
+  font: 12px/1.7 var(--sans);
+}
+.model-settings-embedded .error-log-empty {
+  font-size: 12px;
+}
+.model-settings-embedded .error-log-empty > b {
+  font-size: 15px;
+}
+.model-settings-embedded .catalog-save-footer,
+.model-settings-embedded .vendor-save-bar {
+  position: static;
+  bottom: auto;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+.model-settings-embedded .catalog-save-footer > span,
+.model-settings-embedded .vendor-save-bar > span {
+  font-size: 12px;
+}
+.model-settings-embedded .catalog-save-footer .ui-button,
+.model-settings-embedded .vendor-save-bar .ui-button {
+  min-height: 38px;
+}
+
+@media (max-width: 1080px) {
+  .model-settings-embedded .catalog-model-row {
+    grid-template-columns: minmax(180px, 1fr) minmax(200px, 1fr);
+  }
+}
+@media (max-width: 780px) {
+  .model-settings-embedded .catalog-toolbar,
+  .model-settings-embedded .error-logs-toolbar {
+    align-items: stretch;
+    padding: 15px;
+  }
+  .model-settings-embedded .vendor-form,
+  .model-settings-embedded .assignments-body {
+    padding: 17px !important;
+  }
+  .model-settings-embedded .catalog-model-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 11px;
+    padding: 15px;
+  }
+  .model-settings-embedded .catalog-save-footer,
+  .model-settings-embedded .vendor-save-bar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .model-settings-embedded .catalog-save-footer > div {
+    display: flex;
+    width: 100%;
+  }
+  .model-settings-embedded .catalog-save-footer .ui-button,
+  .model-settings-embedded .vendor-save-bar .ui-button {
+    flex: 1;
+    justify-content: center;
+  }
+}

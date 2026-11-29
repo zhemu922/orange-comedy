@@ -1,6 +1,6 @@
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
-    const { startPersistentTaskQueue } = await import("@/lib/task-queue");
-    startPersistentTaskQueue();
+    const { startWorkspaceServices } = await import("@/server/startup");
+    startWorkspaceServices();
   }
 }

@@ -31,7 +31,7 @@ npm install
 npm run dev
 ```
 
-打开 <http://127.0.0.1:3001>。从“模型与工具”配置供应商连接和模型用途。ORANGECOMEDY_DATA_DIR 可以指定 SQLite 数据库与生成素材的存放目录；未设置时使用仓库下的 ./data。
+打开 <http://127.0.0.1:3001>。“模型与工具”分为三个职责独立的页面：创作配置按剧本、图片、视频展示当前配置，在侧边抽屉中选择模型或手动填写模型 ID，并设置视频接口或 ComfyUI 工作流；模型目录只用于浏览、搜索和筛选模型；厂商设置只负责接入服务、管理凭据、测试连接和读取模型列表。ORANGECOMEDY_DATA_DIR 可以指定 SQLite 数据库与生成素材的存放目录；未设置时使用仓库下的 ./data。
 
 供应商凭据会加密后保存在服务端，不会返回给浏览器。迁移数据目录时，需将 data/.model-profiles.key 与加密后的配置一并备份并妥善保管。不要把 data/、API Key、数据库或加密密钥提交到版本库。
 
@@ -80,68 +80,89 @@ ORANGECOMEDY_ACCESS_PASSWORD='使用相同口令' npm run start
 ```text
 src/
   app/
-    api/                         Route Handlers：鉴权、校验和响应
-      auth/login/                工作区登录与退出
-      creative-chat/             新建项目与创作对话 API
-      projects/                  项目、生成、资产、导出与渲染 API
-      jobs/                      持久任务进度和事件记录
-      settings/                  模型供应商、分配与服务配置
-      media/                     本地生成素材读取
+    (workspace)/                 共享布局；各 page.tsx 渲染对应业务页面
+      sessions/[sessionId]/      独立创作会话
+      projects/[projectId]/      项目内容与 discussions/[sessionId] 讨论
+      settings/                  模型分类与独立错误日志
+      skills/、trash/            技能与回收站
+    api/                         鉴权、运行时校验、服务调用和 HTTP 响应
     login/                       工作区访问页面
-    settings/models/             模型配置页面
-    layout.tsx                   根布局与全局样式入口
-    globals.css                  共享样式与设计变量
+    globals.css                  有序样式入口，不承载页面样式
+    layout.tsx                   根布局
   components/
-    ui/                           共享交互组件
-    creative-chat-ui.tsx         对话消息、执行记录和方案展示
-    creative-workspaces.tsx      创作对话与执行流程界面
-    creative-project-chat.tsx    项目内 AI 编辑抽屉
-    project-home-workspaces.tsx  欢迎页、项目列表与回收站
-    text-workspaces.tsx          故事设定、钩子、剧本与修订
-    project-asset-workspaces.tsx 人物档案与分镜素材
-    video-preview-workspace.tsx  视频选择、预览与导出
-    skills-workspace.tsx         Skill 查看、编辑与启用
-    studio.tsx                    页面状态协调与工作区组合
-    model-settings-page.tsx       模型和供应商配置界面
+    workspace/                   侧栏、共享摘要、通知、路由数据加载
+    creation/                    首页、会话页面、预设与会话 API
+    projects/
+      components/                故事、剧本、人物、分镜、视频与运行记录
+      hooks/                     项目读取、资产保存、生成和 AI 编辑
+      project-workspace.tsx      项目页面组合，不管理其他页面
+    settings/
+      models/                    厂商、目录、分配、ComfyUI 视图与操作 Hook
+      error-logs-page.tsx        独立日志页面
+    chat/                        消息、执行过程、SSE 客户端与历史恢复
+    skills/                      技能页面与编辑器
+    ui/                          共享交互基础组件
+  server/
+    creation/                    创作上下文、资料检索与故事对话
+    projects/                    项目对话与字段修改服务
+    pipeline/                    首次生成、续跑、编剧、分镜、审稿与进度
+    research/                    安全网络访问、网页解析、榜单与趋势检索
+    settings/                    厂商、模型与视频设置用例
+    startup.ts                   显式启动队列和维护计时器
   lib/
-    access-auth.ts                口令会话与 API 鉴权
-    agents.ts                     模型请求、重试与结构化结果校验
-    creative-tools.ts             搜索和创作资料工具
-    database.ts                   SQLite 结构、迁移与数据访问
-    error-logs.ts                 应用错误记录
-    media.ts                      图片、视频、ComfyUI 与 FFmpeg 适配
-    media-jobs.ts                 图片和视频持久任务执行
-    model-settings.ts             供应商、模型用途与密钥存储
-    pipeline.ts                   创作流水线与可续接检查点
-    production-limits.ts          集数、单集时长和分镜限制
-    request-validation.ts         API 请求运行时校验
-    creative-chat-intent.ts       创作对话意图识别
-    tool-truth.ts                 工具执行状态与证据校验
-    skill-catalog.ts              创作阶段与 Skill 元信息
-    skills.ts                     Skill 读取与自定义版本
-    task-queue.ts                 SQLite 持久任务队列
-    types.ts                      共享领域类型
-  proxy.ts                        工作区访问请求代理
-  instrumentation.ts              启动 Node.js 任务工作进程
-skills/
-  production-contract.md          创作与制作共同约束
-  upstream/                       开源 Skill 来源副本与许可
-  UPSTREAM-ADAPTATIONS.md          上游来源及适配说明
-scripts/                           开发和生产环境脚本
-tests/                             API 校验与鉴权回归测试
-docs/
-  research-and-architecture.md    产品与架构调研
-  screenshots/workspace.png      README 工作台截图
-data/                              本地数据库、密钥和生成素材（忽略）
+    database.ts                  持久化公共入口（兼容门面）
+    database-*.ts                连接、增量 schema、项目/会话/任务/资产仓库
+    pipeline.ts、creative-tools.ts 流水线与工具公共入口
+    agents.ts、llm-transport.ts   模型编排与传输
+    model-settings*.ts           供应商、模型用途与加密配置存储
+    request-validation.ts        请求解析公共入口
+    settings-validation.ts       类型化设置命令与嵌套输入校验
+    prompts/                     共用提示词与生成合同
+    workspace-routes.ts          路径生成、菜单归属与旧链接兼容
+    types.ts                     共享领域类型
+  styles/
+    legacy/                      冻结的历史样式，按原顺序保留
+    ui.css、status.css           基础组件与语义状态色
+    chat.css、creation-chat-*.css 对话控件、创作流程与活动状态
+    project-*.css                项目资产、对话、文本和工作区样式
+    models.css、model-catalog.css 模型视图与目录样式
+    model-error-logs.css            独立错误日志视图样式
+    workspace-*.css、creative-sessions.css 工作区、会话和菜单样式
+  proxy.ts                       访问代理
+  instrumentation.ts             服务端启动入口
+skills/                           生产合同、上游技能与许可
+scripts/                          开发、构建和架构边界检查
+tests/                           校验、鉴权、数据完整性、路由和工具回归
+docs/architecture.md             当前架构、依赖方向与待处理债务
+docs/screenshots/workspace.png    真实工作台截图
+data/                            本地数据与生成素材（忽略）
 ```
+
+### 页面路由与导航
+
+工作区路由位于 `src/app/(workspace)/`，路由组名不出现在 URL 中。公共布局只组合 `WorkspaceProvider`、侧栏与 `children`；每个 `page.tsx` 渲染自己的业务页面。会话内容、项目草稿、AI 编辑和模型表单状态归属各自页面，不再由一个 `Studio` 组件切换全部视图。
+
+| 页面                | URL                                                                                     |
+| ------------------- | --------------------------------------------------------------------------------------- |
+| 创作首页            | `/`、`/sessions`                                                                        |
+| 独立创作会话        | `/sessions/[sessionId]`                                                                 |
+| 项目管理 / 项目内容 | `/projects`、`/projects/[projectId]`                                                    |
+| 项目讨论            | `/projects/[projectId]/discussions/[sessionId]`                                         |
+| Skill / 回收站      | `/skills`、`/trash`                                                                     |
+| 模型中心            | `/settings/models`（用途首页）；`/settings/models/vendors`、`catalog`、`assignments?kind=text\|image\|video`、`comfyui` |
+| 错误日志            | `/settings/logs`                                                                        |
+
+`src/lib/workspace-routes.ts` 统一生成路径、解析菜单归属及兼容旧的 `?tab=` 链接。菜单高亮以 URL 为准；`components/workspace/workspace-route-loader.ts` 读取项目和会话，校验归属后再交给对应页面，导航离开时取消旧读取请求。URL 保存页面位置，聊天和项目内容仍通过服务端 SQLite 持久化。普通子路由切换保留共享布局；整页刷新会重新读取服务端内容，不保证保留未提交的输入。
 
 ### 开发与验证
 
 ```bash
-npm test              # 请求校验和访问控制回归测试
-npm run lint          # ESLint
+npm test              # 校验、鉴权、数据、路由与工具回归
+npm run lint          # ESLint + architecture boundaries
 npx tsc --noEmit      # TypeScript 类型检查
 npm run build         # 生产构建
+npm run test:e2e      # Playwright 登录与访问边界回归
+npm audit --omit=dev  # 生产依赖安全审计
 npm run format        # 格式化源码
 npm run format:check  # 检查格式
 ```
@@ -152,7 +173,7 @@ npm run format:check  # 检查格式
 
 OrangeComedy 是单工作区、本地优先应用。口令门禁不提供多用户身份或项目级授权；SQLite 工作进程不是分布式队列；本地素材存储也不等同于对象存储或高可用部署。公网、多租户或规模化生产部署需要单独设计身份、授权、队列、存储、监控和恢复能力。
 
-更多产品边界与架构调研见 [docs/research-and-architecture.md](docs/research-and-architecture.md)。
+当前代码分层与剩余技术债见 [docs/architecture.md](docs/architecture.md)。历史产品边界与架构调研见 [docs/research-and-architecture.md](docs/research-and-architecture.md)。
 
 ---
 
@@ -185,7 +206,7 @@ npm install
 npm run dev
 ```
 
-Open <http://127.0.0.1:3001>. Configure provider connections and model purposes under **模型与工具** (Models & Tools). Set ORANGECOMEDY_DATA_DIR to choose where the SQLite database and generated media are stored; the default is ./data in the repository.
+Open <http://127.0.0.1:3001>. **模型与工具** (Models & Tools) separates three responsibilities. Creation configuration shows script, image, and video assignments; a side drawer lets you choose a model or enter its ID and configure provider video interfaces or ComfyUI workflows. The model catalog is read-only, with search and filters. Provider settings handle connections, credentials, connection tests, and model discovery. Set ORANGECOMEDY_DATA_DIR to choose where the SQLite database and generated media are stored; the default is ./data in the repository.
 
 Provider credentials are encrypted on the server and are never returned to the browser. When migrating the data directory, back up data/.model-profiles.key together with the encrypted settings and keep both private. Never commit data/, API keys, databases, or encryption keys.
 
@@ -229,73 +250,94 @@ The “AI 执行记录” (AI execution history) shows Skills loaded for the cur
 - `POST /api/projects/:id/render`: enqueue video rendering or return an available preview result.
 - `GET /api/projects/:id/export`, `GET /api/media/:path`: export a project or read locally generated media.
 
+### Page routes and navigation
+
+Workspace routes live in `src/app/(workspace)/`; the group name is omitted from URLs. The layout composes only `WorkspaceProvider`, navigation, and `children`. Every `page.tsx` renders its own feature page. Conversation content, project drafts, AI editing, and model forms belong to their pages instead of a single view-switching `Studio` component.
+
+| Page                   | URL                                                                                     |
+| ---------------------- | --------------------------------------------------------------------------------------- |
+| Creative home          | `/`, `/sessions`                                                                        |
+| Creation conversation  | `/sessions/[sessionId]`                                                                 |
+| Project list / content | `/projects`, `/projects/[projectId]`                                                    |
+| Project discussion     | `/projects/[projectId]/discussions/[sessionId]`                                         |
+| Skills / trash         | `/skills`, `/trash`                                                                     |
+| Model center           | `/settings/models` (purpose overview); `/settings/models/vendors`, `catalog`, `assignments?kind=text\|image\|video`, `comfyui` |
+| Error logs             | `/settings/logs`                                                                        |
+
+`src/lib/workspace-routes.ts` owns path generation, menu resolution, and legacy `?tab=` links. The URL determines the selected menu. `components/workspace/workspace-route-loader.ts` fetches and validates project/session associations before the destination page commits the result, and navigation cancels obsolete requests. URLs identify locations; SQLite persists conversations and project content. Client navigation preserves the shared layout; a full reload reads saved server content again and does not guarantee restoration of unsent input.
+
 ### Project structure
 
 ```text
 src/
   app/
-    api/                         Route Handlers: auth, validation, responses
-      auth/login/                Workspace login and logout
-      creative-chat/             New-project and creative conversation APIs
-      projects/                  Project, generation, assets, export, rendering APIs
-      jobs/                      Persisted job progress and event history
-      settings/                  Model vendor, assignment, and service settings
-      media/                     Local generated-media delivery
+    (workspace)/                 Shared layout; each page renders its feature
+      sessions/[sessionId]/      Independent creative conversation
+      projects/[projectId]/      Project content and discussions/[sessionId]
+      settings/                  Model categories and independent logs
+      skills/, trash/            Skills and trash
+    api/                         Authorization, parsing, service calls, HTTP responses
     login/                       Workspace access page
-    settings/models/             Model settings page
-    layout.tsx                   Root layout and global style entry point
-    globals.css                  Shared styles and design tokens
+    globals.css                  Ordered stylesheet entry only
+    layout.tsx                   Root layout
   components/
-    ui/                           Shared interactive primitives
-    creative-chat-ui.tsx         Chat messages, execution history, and plan display
-    creative-workspaces.tsx      Creation chat and execution-flow views
-    creative-project-chat.tsx    Project-scoped AI editing drawer
-    project-home-workspaces.tsx  Welcome, project list, and trash views
-    text-workspaces.tsx          Story bible, hooks, scripts, and revisions
-    project-asset-workspaces.tsx Character profiles and storyboard assets
-    video-preview-workspace.tsx  Video selection, preview, and export
-    skills-workspace.tsx         Skill viewing, editing, and activation
-    studio.tsx                    Page state coordination and workspace composition
-    model-settings-page.tsx       Model and vendor settings interface
+    workspace/                   Sidebar, shared summaries, notifications, route loader
+    creation/                    Home, session page, presets, session API
+    projects/
+      components/                Story, scripts, characters, shots, video, activity
+      hooks/                     Loading, asset saves, generation, AI editing
+      project-workspace.tsx      Project page composition only
+    settings/
+      models/                    Vendor/catalog/assignment/ComfyUI views and actions
+      error-logs-page.tsx        Independent logs page
+    chat/                        Messages, activity, client SSE, history restoration
+    skills/                      Skills page and editor
+    ui/                          Shared interactive primitives
+  server/
+    creation/                    Creation context, research, story conversation
+    projects/                    Project conversation and field revision
+    pipeline/                    Initial/resumed runs, writing, shots, review, progress
+    research/                    Safe transport, page parsing, rankings, trend research
+    settings/                    Vendor, model, video configuration use cases
+    startup.ts                   Explicit queue and maintenance startup
   lib/
-    access-auth.ts                Password session and API authorization
-    agents.ts                     Model transport, retries, output validation
-    creative-tools.ts             Search and creative research tools
-    database.ts                   SQLite schema, migrations, and data access
-    error-logs.ts                 Application error records
-    media.ts                      Image, video, ComfyUI, and FFmpeg adapters
-    media-jobs.ts                 Persistent image/video job execution
-    model-settings.ts             Vendors, model purposes, and secret storage
-    pipeline.ts                   Creative pipeline and resumable checkpoints
-    production-limits.ts          Episode, duration, and shot limits
-    request-validation.ts         Runtime API input validation
-    creative-chat-intent.ts       Creative conversation intent detection
-    tool-truth.ts                  Tool execution state and evidence checks
-    skill-catalog.ts              Creative stages and Skill metadata
-    skills.ts                     Skill loading and custom versions
-    task-queue.ts                 SQLite-backed job queue
-    types.ts                      Shared domain types
-  proxy.ts                        Workspace access request proxy
-  instrumentation.ts              Starts the Node.js task worker
-skills/
-  production-contract.md          Shared creative and production constraints
-  upstream/                       Open-source Skill sources and licenses
-  UPSTREAM-ADAPTATIONS.md          Upstream provenance and adaptation notes
-scripts/                           Development and production scripts
-tests/                             API validation and auth regression tests
-docs/
-  research-and-architecture.md    Product and architecture research
-  screenshots/workspace.png      README workspace screenshot
-data/                              Local database, keys, and generated media (ignored)
+    database.ts                  Public persistence facade
+    database-*.ts                Connection, additive schema, focused repositories
+    pipeline.ts, creative-tools.ts Public workflow and tool facades
+    agents.ts, llm-transport.ts   Model orchestration and transport
+    model-settings*.ts           Provider assignments and encrypted configuration
+    request-validation.ts        Public request parser entry
+    settings-validation.ts       Typed settings commands and nested validation
+    prompts/                     Shared prompts and generation contracts
+    workspace-routes.ts          Paths, menu ownership, legacy links
+    types.ts                     Shared domain types
+  styles/
+    legacy/                      Frozen historical cascade in original order
+    ui.css, status.css           Primitives and semantic status colors
+    chat.css, creation-chat-*.css Chat controls, creation flow, and activity
+    project-*.css                Project assets, conversation, text, and layout
+    models.css, model-catalog.css Model views and catalog
+    model-error-logs.css           Independent error-log view styles
+    workspace-*.css, creative-sessions.css Workspace, sessions, and menu styles
+  proxy.ts                       Access proxy
+  instrumentation.ts             Server startup entry
+skills/                           Production contract, upstream skills, licenses
+scripts/                          Development, build, architecture checks
+tests/                            Validation, auth, data, navigation, tool regressions
+docs/architecture.md              Current boundaries and remaining technical debt
+docs/screenshots/workspace.png    Real workspace screenshot
+data/                             Local data and generated media (ignored)
 ```
 
 ### Development and validation
 
 ```bash
-npm test              # Request validation and access-control regressions
-npm run lint          # ESLint
+npm test              # Validation, auth, data, route, and tool regressions
+npm run lint          # ESLint + architecture boundaries
 npx tsc --noEmit      # TypeScript checks
 npm run build         # Production build
+npm run test:e2e      # Playwright access and login regression
+npm audit --omit=dev  # Production dependency security audit
 npm run format        # Format source files
 npm run format:check  # Verify formatting
 ```
@@ -306,4 +348,4 @@ This project uses the Next.js 16 App Router. Before changing framework conventio
 
 OrangeComedy is a single-workspace, local-first application. The password gate does not provide multi-user identity or project-level authorization; the SQLite worker is not a distributed queue; and local media storage is not object storage or a high-availability deployment. Public, multi-tenant, or large-scale production deployments need separate identity, authorization, queue, storage, monitoring, and recovery designs.
 
-See [docs/research-and-architecture.md](docs/research-and-architecture.md) for product boundaries and architecture research.
+See [docs/architecture.md](docs/architecture.md) for current code boundaries and remaining debt; [docs/research-and-architecture.md](docs/research-and-architecture.md) covers the earlier product research.

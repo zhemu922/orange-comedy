@@ -1,0 +1,500 @@
+/* One project workspace, with its story assets grouped in a single right pane. */
+.project-workspace-shell {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  margin-top: 0;
+  overflow: hidden;
+  border: 1px solid #e6e6e6;
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 8px 26px #32323209;
+}
+.project-workspace-shell .project-overview-header {
+  flex: 0 0 auto;
+  padding: 15px 20px 13px;
+  border-bottom: 1px solid #ececec;
+  background: #fff;
+}
+.project-workspace-shell .project-content-title-row {
+  min-height: 38px;
+}
+.project-workspace-shell .project-content-title-row h1 {
+  margin: 4px 0 0;
+  font-size: clamp(24px, 2vw, 32px);
+  line-height: 1.15;
+}
+.project-workspace-shell .project-meta-row {
+  gap: 9px 15px;
+  margin-top: 8px;
+  font-size: 9px;
+}
+.project-workspace-shell .project-meta-row .status-chip {
+  padding: 4px 8px;
+  font-size: 8px;
+}
+.project-workspace-shell .project-failure-notice {
+  gap: 10px;
+  margin-top: 9px;
+  padding: 8px 10px;
+  border-radius: 8px;
+}
+.project-workspace-shell .project-failure-copy > b {
+  font-size: 9px;
+}
+.project-workspace-shell .project-failure-copy > p {
+  margin-top: 3px;
+  font-size: 8px;
+  -webkit-line-clamp: 1;
+}
+.project-dual-workspace {
+  display: grid;
+  min-height: 0;
+  height: max(560px, calc(100dvh - 280px));
+  flex: 1 1 auto;
+  grid-template-columns: minmax(300px, 0.86fr) minmax(0, 1.4fr);
+  gap: 0;
+  margin: 0;
+}
+.project-dual-workspace > .creative-command-center {
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+  border: 0;
+  border-right: 1px solid #ececec;
+  border-radius: 0;
+  box-shadow: none;
+}
+.project-dual-workspace .creative-command-head {
+  padding: 15px 16px 12px;
+}
+.project-dual-workspace .creative-command-body {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+}
+.project-dual-workspace .creative-command-body .creative-chat-thread {
+  min-height: 0;
+  flex: 1 1 auto;
+  padding: 14px 13px;
+}
+.project-dual-workspace .creative-command-body .creative-chat-message {
+  max-width: 95%;
+}
+.project-dual-workspace .creative-command-body .creative-chat-composer {
+  flex: 0 0 auto;
+  padding: 10px;
+}
+.project-content-module {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: #fff;
+}
+.project-content-scroll {
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 16px 22px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #d1d1d1 transparent;
+}
+.project-content-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+.project-content-scroll::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 99px;
+  background: #d1d1d1;
+  background-clip: padding-box;
+}
+.project-content-section {
+  border-bottom: 1px solid #ededed;
+}
+.project-content-section > .ui-collapsible-trigger {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  min-height: 49px;
+  align-items: center;
+  gap: 9px;
+  padding: 0 2px;
+  background: #fff;
+  color: #515151;
+  cursor: pointer;
+  list-style: none;
+}
+.project-content-section > .ui-collapsible-trigger::-webkit-details-marker,
+.project-content-subsection > .ui-collapsible-trigger::-webkit-details-marker {
+  display: none;
+}
+.project-content-section > .ui-collapsible-trigger > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.project-content-section > .ui-collapsible-trigger > span:first-child svg {
+  color: #7a7a7a;
+}
+.project-content-section > .ui-collapsible-trigger > small {
+  overflow: hidden;
+  margin-left: auto;
+  color: #a0a0a0;
+  font-size: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.project-content-section > .ui-collapsible-trigger > svg {
+  flex: 0 0 auto;
+  color: #a9a9a9;
+  transition: transform 0.16s ease;
+}
+.project-content-section[data-state="open"] > .ui-collapsible-trigger {
+  color: #4e4e4e;
+}
+.project-content-section[data-state="open"] > .ui-collapsible-trigger > svg {
+  transform: rotate(90deg);
+}
+.project-content-section:not([data-state="open"]) > .ui-collapsible-trigger:hover {
+  color: #4e4e4e;
+}
+.project-story-section > .overview-content {
+  padding: 0 0 15px;
+}
+.project-content-scroll .story-plan-card,
+.project-content-scroll .episode-outline-section {
+  margin: 0;
+  padding: 12px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.project-content-scroll .story-plan-card {
+  border-bottom: 1px solid #efefef;
+}
+.project-content-scroll .story-plan-heading {
+  margin-bottom: 10px;
+}
+.project-content-scroll .story-plan-heading > span {
+  color: #7d7d7d;
+  font-size: 9px;
+  font-weight: 650;
+}
+.project-content-scroll .story-outline-summary {
+  padding: 11px 12px;
+}
+.project-content-scroll .story-outline-summary > p {
+  font-size: 12px;
+  line-height: 1.7;
+}
+.project-content-scroll .season-arc-section {
+  padding: 11px 12px;
+}
+.project-content-scroll .season-arc-section > p {
+  font-size: 9px;
+  line-height: 1.7;
+}
+.project-content-scroll .episode-outline-section {
+  padding-top: 13px;
+}
+.project-content-scroll .episode-outline-heading {
+  align-items: center;
+  margin-bottom: 8px;
+}
+.project-content-scroll .episode-outline-heading h3 {
+  margin: 0;
+  color: #535353;
+  font-size: 11px;
+  font-weight: 650;
+}
+.project-content-scroll .episode-outline-heading p {
+  margin-top: 4px;
+  font-size: 8px;
+}
+.project-content-scroll .episode-outline-list {
+  gap: 5px;
+}
+.project-content-scroll .episode-outline-item > .ui-collapsible-trigger {
+  min-height: 49px;
+  padding: 7px 9px;
+}
+.project-content-scroll .episode-outline-number {
+  flex-basis: 28px;
+  width: 28px;
+  height: 28px;
+}
+.project-content-scroll .episode-outline-body {
+  padding: 0 10px 11px 46px;
+}
+.project-content-scroll .episode-outline-body > p {
+  font-size: 9px;
+}
+.project-content-section > .characters-workspace,
+.project-content-section > .hooks-workspace,
+.project-content-section > .script-workspace {
+  padding: 0 0 16px;
+}
+.project-content-section .section-heading {
+  display: none;
+}
+.project-content-section .character-groups {
+  margin: 2px 0 10px;
+}
+.project-content-section .character-grid {
+  gap: 9px;
+}
+.project-content-section .hooks-episode-card {
+  padding: 10px;
+}
+.project-content-section .hooks-episode-card > header {
+  margin-bottom: 7px;
+}
+.project-content-section .hooks-beat-grid {
+  gap: 5px;
+}
+.project-content-section .hooks-beat-grid > div {
+  padding: 7px 8px;
+}
+.project-content-section .script-layout {
+  margin-top: 8px;
+}
+.project-production-section {
+  margin-top: 0;
+}
+.project-content-subsection {
+  border-top: 1px solid #efefef;
+}
+.project-content-subsection > .ui-collapsible-trigger {
+  display: flex;
+  min-height: 37px;
+  align-items: center;
+  gap: 8px;
+  color: #7c7c7c;
+  font-size: 9px;
+  cursor: pointer;
+  list-style: none;
+}
+.project-content-subsection > .ui-collapsible-trigger::-webkit-details-marker {
+  display: none;
+}
+.project-content-subsection > .ui-collapsible-trigger > svg {
+  margin-left: auto;
+  transition: transform 0.16s ease;
+}
+.project-content-subsection[data-state="open"] > .ui-collapsible-trigger {
+  color: #525252;
+}
+.project-content-subsection[data-state="open"] > .ui-collapsible-trigger > svg {
+  transform: rotate(90deg);
+}
+.project-content-subsection > .ui-collapsible-content > .storyboard-workspace,
+.project-content-subsection > .ui-collapsible-content > .preview-workspace,
+.project-content-subsection > .ui-collapsible-content > .workflow-workspace {
+  padding: 4px 0 14px;
+}
+@media (max-width: 1040px) {
+  .project-dual-workspace {
+    grid-template-columns: minmax(270px, 0.82fr) minmax(0, 1.25fr);
+  }
+  .project-content-scroll {
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 780px) {
+  .project-workspace-shell {
+    overflow: visible;
+  }
+  .project-workspace-shell .project-overview-header {
+    padding: 13px;
+  }
+  .project-workspace-shell .project-content-title-row h1 {
+    font-size: 25px;
+  }
+  .project-workspace-shell .project-failure-notice {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .project-dual-workspace {
+    display: flex;
+    height: auto;
+    min-height: 0;
+    flex-direction: column;
+  }
+  .project-dual-workspace > .creative-command-center {
+    height: min(56vh, 500px);
+    min-height: 350px;
+    flex: 0 0 auto;
+    border-right: 0;
+    border-bottom: 1px solid #ececec;
+  }
+  .project-content-module {
+    height: min(72vh, 760px);
+    min-height: 520px;
+  }
+}
+@media (max-width: 480px) {
+  .project-workspace-shell .project-meta-row {
+    gap: 7px 9px;
+  }
+  .project-workspace-shell .project-meta-row > span {
+    font-size: 8px;
+  }
+  .project-content-scroll {
+    padding-inline: 10px;
+  }
+  .project-content-section > .ui-collapsible-trigger {
+    min-height: 45px;
+    gap: 6px;
+  }
+  .project-content-section > .ui-collapsible-trigger > small {
+    font-size: 7px;
+  }
+}
+.project-workspace-shell .project-content-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.project-workspace-shell .project-content-title-row > div:first-child {
+  min-width: 0;
+}
+.project-workspace-shell .project-actions-menu {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+/* Compact project content while keeping distinct image and video workflows. */
+.content-scroll-project {
+  max-width: none;
+  padding: 12px 14px 0;
+}
+.project-workspace-shell .project-overview-header {
+  padding: 10px 14px 9px;
+}
+.project-dual-workspace {
+  height: max(560px, calc(100dvh - 245px));
+}
+.project-content-scroll {
+  padding: 0 10px 12px;
+}
+.project-content-section > .ui-collapsible-trigger {
+  min-height: 43px;
+  gap: 7px;
+}
+.project-content-section > .ui-collapsible-trigger > span:first-child {
+  gap: 7px;
+}
+.project-content-section > .storyboard-workspace,
+.project-content-section > .preview-workspace,
+.project-content-section > .workflow-workspace {
+  padding: 4px 0 12px;
+}
+.project-content-section .shot-episode {
+  margin-top: 13px;
+}
+.project-content-section .shot-card-content {
+  padding: 10px;
+}
+.project-content-section .shot-grid {
+  gap: 9px;
+}
+.project-content-section .preview-layout {
+  margin-top: 10px;
+  gap: 10px;
+}
+.project-content-section .preview-stage {
+  height: min(52vh, 440px);
+}
+.project-content-section .preview-player-meta {
+  padding: 9px 11px;
+}
+.project-content-section .preview-player-actions {
+  gap: 7px;
+}
+.video-prompt-editor {
+  margin-top: 10px;
+  border: 1px solid #e9e9e9;
+  border-radius: 8px;
+  background: #fcfcfc;
+}
+.video-prompt-editor > .ui-collapsible-trigger {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 10px;
+  color: #5e5e5e;
+  cursor: pointer;
+  list-style: none;
+}
+.video-prompt-editor > .ui-collapsible-trigger::-webkit-details-marker {
+  display: none;
+}
+.video-prompt-editor > .ui-collapsible-trigger > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 9px;
+  font-weight: 650;
+}
+.video-prompt-editor > .ui-collapsible-trigger > span svg {
+  color: #7a7a7a;
+}
+.video-prompt-editor > .ui-collapsible-trigger > small {
+  margin-left: auto;
+  color: #9b9b9b;
+  font-size: 8px;
+}
+.video-prompt-editor > .ui-collapsible-trigger > svg {
+  flex: 0 0 auto;
+  color: #a4a4a4;
+  transition: transform 0.16s ease;
+}
+.video-prompt-editor[data-state="open"] > .ui-collapsible-trigger > svg {
+  transform: rotate(90deg);
+}
+.video-prompt-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px 9px;
+}
+.video-prompt-actions .ui-button {
+  min-height: 29px;
+}
+@media (max-width: 1040px) {
+  .content-scroll-project {
+    padding-inline: 12px;
+  }
+  .project-content-scroll {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 780px) {
+  .content-scroll-project {
+    padding: 10px 10px 0;
+  }
+  .project-workspace-shell .project-overview-header {
+    padding: 10px 12px;
+  }
+  .project-dual-workspace {
+    height: auto;
+  }
+  .project-content-scroll {
+    padding: 0 10px 12px;
+  }
+  .project-content-section .preview-stage {
+    height: min(100vw, 430px);
+  }
+}

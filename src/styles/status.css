@@ -1,0 +1,172 @@
+/* Semantic status accents: keep surfaces neutral and color only state cues. */
+:root {
+  --status-success: #15803d;
+  --status-success-soft: #f0fdf4;
+  --status-success-border: #bbf7d0;
+  --status-error: #b91c1c;
+  --status-error-soft: #fef2f2;
+  --status-error-border: #fecaca;
+  --status-warning: #a16207;
+  --status-warning-soft: #fefce8;
+  --status-warning-border: #fde68a;
+}
+
+.status-chip.status-ready,
+.trace-ready,
+.skill-used,
+.setup-state.is-ready,
+.setup-check.done,
+.model-page-connection-summary .connected {
+  border-color: var(--status-success-border);
+  background: var(--status-success-soft);
+  color: var(--status-success);
+}
+
+.skill-state-current,
+.skill-state-used,
+.skill-flow-active,
+.provider-row .online {
+  color: var(--status-success);
+}
+
+.status-chip.status-generating,
+.event-running,
+.status-dot-generating {
+  color: var(--status-warning);
+}
+
+.status-chip.status-generating {
+  border-color: var(--status-warning-border);
+  background: var(--status-warning-soft);
+}
+
+.status-chip.status-failed,
+.creative-status.is-error,
+.settings-alert-error,
+.toast-error,
+.error-log-mark,
+.error-log-code.server-error {
+  border-color: var(--status-error-border);
+  background: var(--status-error-soft);
+  color: var(--status-error);
+}
+
+.project-status-dot.status-dot-ready,
+.provider-light.is-ready,
+.provider-row .online::before,
+.model-page-connection-summary .connected i,
+.creative-status.is-ready i,
+.creation-step-state i.is-ready,
+.trace-event-dot.event-completed,
+.skill-flow-active i {
+  background-color: var(--status-success);
+}
+
+.chat-process-step.is-completed .chat-process-icon {
+  color: var(--status-success);
+}
+
+.project-flow-step.is-complete:not(.is-active) .project-flow-index {
+  border-color: var(--status-success-border);
+  background-color: var(--status-success-soft);
+  color: var(--status-success);
+}
+
+.provider-light.is-ready {
+  box-shadow: 0 0 0 3px var(--status-success-soft);
+}
+
+.skill-flow-active i {
+  box-shadow: 0 0 0 3px var(--status-success-soft);
+}
+
+.provider-row .online::before {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 5px;
+  border-radius: 50%;
+  content: "";
+}
+
+.project-status-dot.status-dot-generating,
+.status-dot-generating,
+.event-running {
+  background-color: var(--status-warning);
+  color: var(--status-warning);
+}
+
+.chat-process-step.is-running .chat-process-icon {
+  color: var(--status-warning);
+}
+
+.event-running {
+  box-shadow: 0 0 0 3px var(--status-warning-soft);
+}
+
+.project-status-dot.status-dot-failed,
+.event-failed,
+.trace-event-dot.event-failed,
+.chat-process-step.is-failed .chat-process-icon {
+  background-color: var(--status-error);
+  color: var(--status-error);
+}
+
+.status-chip.status-failed,
+.error-log-code.server-error {
+  background: var(--status-error-soft);
+}
+
+.creative-status.is-ready,
+.settings-alert-success,
+.toast-success {
+  border-color: var(--status-success-border);
+  background: var(--status-success-soft);
+  color: var(--status-success);
+}
+
+.creative-status.is-ready i,
+.model-page-connection-summary .connected i {
+  box-shadow: 0 0 0 3px var(--status-success-soft);
+}
+
+.setup-state.is-ready,
+.setup-check.done,
+.trace-ready,
+.skill-used,
+.status-chip.status-ready {
+  border-color: var(--status-success-border);
+}
+
+.model-settings-page .model-page-connection-summary .connected {
+  border-color: var(--status-success-border);
+  background: var(--status-success-soft);
+  color: var(--status-success);
+}
+
+.model-settings-page .model-page-connection-summary .connected i {
+  background: var(--status-success);
+  box-shadow: 0 0 0 3px var(--status-success-soft);
+}
+
+.provider-row .offline {
+  border-color: var(--border);
+  background: var(--muted);
+  color: var(--muted-foreground);
+}
+
+.error-log-mark {
+  background: var(--status-error-soft);
+}
+
+.error-log-mark svg {
+  color: var(--status-error);
+}
+
+.revision-error {
+  color: var(--status-error);
+}
+
+.settings-alert-success svg {
+  color: var(--status-success);
+}

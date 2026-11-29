@@ -29,6 +29,24 @@ export interface CreativeConversationMemory {
   summary: string;
 }
 
+export interface CreativeResearchItem {
+  title: string;
+  url: string;
+  snippet: string;
+  publishedAt?: string;
+  query?: string;
+}
+
+export interface CreativeResearchData {
+  categoryLabel: string;
+  checkedAt?: string;
+  note?: string;
+  emptyMessage?: string;
+  results: CreativeResearchItem[];
+  sourceLinks?: Array<{ label: string; url: string }>;
+  errors?: string[];
+}
+
 export interface StoryBible {
   logline: string;
   world: string;
@@ -38,6 +56,7 @@ export interface StoryBible {
 }
 
 export interface EpisodeRecord {
+  finalVideoPath?: string | null;
   id: string;
   projectId: string;
   number: number;
@@ -138,6 +157,7 @@ export interface ProjectChatRecord {
 
 export interface CreationSessionRecord {
   id: string;
+  conversationType: "creation" | "project";
   presetId: string | null;
   currentDraft: Record<string, unknown> | null;
   creativeBrief: CreativeConversationMemory | null;
@@ -145,6 +165,18 @@ export interface CreationSessionRecord {
   status: "draft" | "created";
   projectId: string | null;
   messages: ProjectChatRecord[];
+  updatedAt: string;
+}
+
+export interface CreativeSessionSummary {
+  id: string;
+  conversationType: "creation" | "project";
+  status: "draft" | "created";
+  projectId: string | null;
+  projectTitle: string | null;
+  title: string;
+  preview: string;
+  messageCount: number;
   updatedAt: string;
 }
 
@@ -284,3 +316,11 @@ export interface ProjectBundle extends ProjectRecord {
   jobs: JobRecord[];
   chatMessages: ProjectChatRecord[];
 }
+
+export type ProviderCapabilities = {
+  text: boolean;
+  image: boolean;
+  video: boolean;
+  ffmpeg: boolean;
+  videoEngines: { comfyui: boolean; model: boolean };
+};

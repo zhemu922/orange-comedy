@@ -1,0 +1,94 @@
+/* Real activity received from the chat route, not decorative/fake tool calls. */
+.chat-process-panel {
+  flex: 0 0 auto;
+  max-height: 150px;
+  overflow: auto;
+  margin-top: 8px;
+  padding: 9px 11px 10px;
+  border: 1px solid #ededed;
+  border-radius: 9px;
+  background: #fafafa;
+  scrollbar-width: thin;
+}
+.chat-process-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 7px;
+}
+.chat-process-heading > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #5b5b5b;
+  font-size: 10px;
+  font-weight: 650;
+}
+.chat-process-heading > small {
+  color: #979797;
+  font:
+    8px "DM Mono",
+    monospace;
+  letter-spacing: 0.3px;
+}
+.chat-process-steps {
+  display: grid;
+  gap: 6px;
+}
+.chat-process-step {
+  display: grid;
+  grid-template-columns: 17px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  min-width: 0;
+}
+.chat-process-icon {
+  display: grid;
+  width: 17px;
+  height: 17px;
+  place-items: center;
+  color: #939393;
+}
+.chat-process-step.is-completed .chat-process-icon {
+  color: #777777;
+}
+.chat-process-step.is-running .chat-process-icon {
+  color: #6d6d6d;
+}
+.chat-process-step.is-failed .chat-process-icon {
+  color: #c75e61;
+}
+.chat-process-copy {
+  min-width: 0;
+}
+.chat-process-copy b {
+  display: block;
+  color: #525252;
+  font-size: 9px;
+  font-weight: 650;
+}
+.chat-process-copy p {
+  margin: 2px 0 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #898989;
+  font-size: 8px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.chat-process-step code {
+  max-width: 220px;
+  overflow: hidden;
+  padding: 3px 6px;
+  border: 1px solid #eaeaea;
+  border-radius: 5px;
+  background: #fff;
+  color: #7f7f7f;
+  font:
+    7px "DM Mono",
+    monospace;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

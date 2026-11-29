@@ -1,0 +1,173 @@
+/* Keep project identity in a compact row; story content belongs to the workbench. */
+.project-overview-header {
+  position: relative;
+  z-index: 1;
+  display: flow-root;
+  width: 100%;
+  min-width: 0;
+}
+.project-heading-compact {
+  align-items: center;
+  min-height: 46px;
+}
+.project-heading-compact h1 {
+  margin: 6px 0 0;
+  font-size: clamp(27px, 2.4vw, 36px);
+  line-height: 1.16;
+}
+.project-overview-header .project-meta-row {
+  gap: 10px 16px;
+  margin-top: 8px;
+}
+.project-overview-header .project-failure-notice {
+  margin-top: 9px;
+}
+.project-overview-header .job-banner {
+  margin-top: 9px;
+}
+.project-dual-workspace {
+  position: relative;
+  clear: both;
+  margin-top: 14px;
+}
+.story-outline-summary {
+  padding: 13px 15px;
+  border: 1px solid #e9e9e9;
+  border-radius: 10px;
+  background: #fcfcfc;
+}
+.story-outline-summary > span,
+.story-section-label > span {
+  color: #838383;
+  font-size: 9px;
+  font-weight: 650;
+}
+.story-outline-summary > p {
+  margin: 7px 0 0;
+  color: #5b5b5b;
+  font: 500 13px/1.75 var(--serif);
+  white-space: pre-wrap;
+}
+.season-arc-section {
+  margin-top: 11px;
+  padding: 13px 15px;
+  border: 1px solid #e9e9e9;
+  border-radius: 10px;
+  background: #fff;
+}
+.story-section-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.story-section-label small {
+  color: #a2a2a2;
+  font-size: 8px;
+}
+.season-arc-section > p {
+  margin: 8px 0 0;
+  color: #6f6f6f;
+  font-size: 10px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+.story-world-details {
+  margin-top: 9px;
+  padding: 0 13px;
+  border: 1px solid #ebebeb;
+  border-radius: 9px;
+  background: #fff;
+}
+.story-world-details > .ui-collapsible-trigger {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 8px;
+  color: #737373;
+  font-size: 9px;
+  cursor: pointer;
+  list-style: none;
+}
+.story-world-details > .ui-collapsible-trigger::-webkit-details-marker {
+  display: none;
+}
+.story-world-details > .ui-collapsible-trigger small {
+  margin-left: auto;
+  color: #a7a7a7;
+  font-size: 8px;
+}
+.story-world-details[data-state="open"] > .ui-collapsible-trigger > svg {
+  transform: rotate(90deg);
+}
+.story-world-details > .ui-collapsible-content {
+  padding: 0 0 10px;
+}
+.story-world-details p {
+  margin: 7px 0 0;
+  color: #818181;
+  font-size: 9px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+.story-world-details p b {
+  display: inline-block;
+  margin-right: 7px;
+  color: #6e6e6e;
+}
+.project-workbench-body .story-plan-card {
+  padding: 15px;
+}
+.project-workbench-body .story-plan-heading {
+  margin-bottom: 12px;
+}
+.project-workbench-body .story-plan-heading h2 {
+  font-size: 19px;
+}
+.project-workbench-body .episode-outline-section {
+  padding: 15px;
+}
+.project-workbench-body .episode-outline-heading {
+  align-items: center;
+  margin-bottom: 10px;
+}
+.project-workbench-body .episode-outline-heading h2 {
+  font-size: 16px;
+}
+.project-workbench-body .episode-outline-heading p {
+  max-width: 35em;
+}
+@media (max-width: 780px) {
+  .project-heading-compact {
+    align-items: flex-start;
+  }
+  .project-heading-compact h1 {
+    font-size: 27px;
+  }
+  .project-overview-header .project-meta-row {
+    gap: 8px 10px;
+    margin-top: 10px;
+  }
+  .project-overview-header .project-meta-row > span {
+    font-size: 9px;
+  }
+  .project-overview-header .project-failure-notice {
+    margin-top: 8px;
+  }
+}
+@media (max-width: 480px) {
+  .project-overview-header .project-meta-row {
+    gap: 7px 9px;
+  }
+  .project-overview-header .project-failure-notice {
+    padding: 10px;
+  }
+  .project-overview-header .project-failure-notice > div:last-child {
+    flex-wrap: wrap;
+  }
+  .story-section-label {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+}

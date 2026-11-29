@@ -1,0 +1,121 @@
+.workspace-menu-trigger {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border-radius: 7px;
+  color: var(--muted-foreground);
+}
+
+.workspace-menu-trigger:hover,
+.workspace-menu-trigger[data-state="open"] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.workspace-menu-trigger:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.workspace-menu {
+  width: 258px;
+  min-width: 258px;
+  max-width: calc(100vw - 28px);
+  padding: 6px;
+}
+
+.workspace-menu-heading {
+  display: grid;
+  gap: 3px;
+  padding: 8px 9px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.workspace-menu-heading b {
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.workspace-menu-heading span {
+  color: var(--muted-foreground);
+  font-size: 10px;
+}
+
+.workspace-menu .ui-dropdown-item {
+  min-height: 35px;
+  margin-top: 2px;
+  font-size: 12px;
+}
+
+.workspace-menu .ui-dropdown-item > svg {
+  color: var(--muted-foreground);
+}
+
+.workspace-menu .ui-dropdown-item > span {
+  min-width: 0;
+  flex: 1;
+}
+
+.workspace-menu .ui-dropdown-item > small {
+  margin-left: auto;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.workspace-menu .is-configured,
+.workspace-menu-footnote.is-configured {
+  color: #15803d;
+}
+
+.workspace-menu .is-unconfigured,
+.workspace-menu-footnote.is-unconfigured {
+  color: #b91c1c;
+}
+
+.workspace-menu-separator {
+  height: 1px;
+  margin: 5px 3px;
+  background: var(--border);
+}
+
+.workspace-menu-footnote {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 9px 5px;
+  color: var(--muted-foreground);
+  font-size: 10px;
+}
+
+.workspace-menu-footnote.is-configured {
+  color: #15803d;
+}
+
+.workspace-menu-footnote.is-unconfigured {
+  color: #b91c1c;
+}
+
+@media (max-width: 760px) {
+  .creative-sessions-header,
+  .creative-session-project-start,
+  .creative-session-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .creative-session-project-start .ui-select-field,
+  .creative-session-search {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .creative-session-card {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .creative-session-card > .ui-button {
+    align-self: flex-end;
+  }
+}

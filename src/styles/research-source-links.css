@@ -1,0 +1,58 @@
+.creative-chat-source-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px;
+  margin-left: 6px;
+  vertical-align: baseline;
+}
+
+.creative-chat-source-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  color: var(--muted-foreground);
+  font-size: 10px;
+  line-height: 1.4;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+  transition:
+    color 140ms ease,
+    background-color 140ms ease;
+}
+
+.creative-chat-source-links a:hover {
+  background: var(--accent);
+  color: var(--primary);
+}
+
+.creative-chat-source-links a:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.creative-chat-inline-source {
+  display: inline-flex;
+  align-items: center;
+  margin-inline: 3px;
+  color: var(--muted-foreground);
+  font-size: 0.72em;
+  line-height: 1.2;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+  vertical-align: super;
+  transition: color 140ms ease;
+}
+
+.creative-chat-inline-source:hover {
+  color: var(--primary);
+}
+
+.creative-chat-inline-source:focus-visible {
+  border-radius: 3px;
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}

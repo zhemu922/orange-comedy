@@ -1,0 +1,518 @@
+/* Compact workspace spacing across the dashboard, Skills, providers and trash. */
+.content-scroll {
+  padding: 28px 34px 0;
+}
+.studio-footer {
+  margin-top: 34px;
+}
+.welcome-screen {
+  max-width: none;
+  padding-top: 28px;
+}
+.welcome-hero {
+  gap: clamp(22px, 3vw, 40px);
+  padding: clamp(20px, 2.6vw, 34px);
+  border-radius: 18px;
+}
+
+/* Compact text workspace: one subnavigation row and one shared content scroller. */
+.text-workspace {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  background: #fff;
+}
+.text-workspace-nav {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  min-width: 0;
+  flex: 0 0 auto;
+  gap: 3px;
+  overflow-x: auto;
+  padding: 7px 16px;
+  border-bottom: 1px solid #ececec;
+  background: #f8f8f8;
+  scrollbar-width: none;
+  backdrop-filter: blur(8px);
+}
+.text-workspace-nav.ui-tabs-list {
+  justify-content: flex-start;
+}
+.text-workspace-nav::-webkit-scrollbar {
+  display: none;
+}
+.text-workspace-nav button {
+  display: inline-flex;
+  min-width: max-content;
+  min-height: 32px;
+  align-items: center;
+  gap: 7px;
+}
+.text-workspace-nav button > small {
+  margin-left: 1px;
+}
+.text-workspace-stage {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.text-workspace-pane {
+  min-width: 0;
+  padding: 12px 17px 22px;
+  animation: text-pane-in 0.16s ease both;
+}
+.text-workspace-pane[hidden] {
+  display: none;
+}
+.text-workspace-pane .overview-content {
+  padding-top: 0;
+}
+.text-workspace-pane .characters-workspace > .section-heading {
+  display: none;
+}
+.text-workspace-pane .story-plan-card {
+  margin: 0;
+  padding: 0 0 13px;
+  border: 0;
+  border-bottom: 1px solid #ececec;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.text-workspace-pane .story-plan-heading {
+  min-height: 30px;
+  margin: 0 0 8px;
+}
+.text-workspace-pane .story-plan-heading > span {
+  color: #858585;
+  font-size: 9px;
+  font-weight: 650;
+}
+.story-premise-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: start;
+  gap: 20px;
+}
+.text-workspace-pane .story-outline-summary,
+.text-workspace-pane .season-arc-section {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.text-workspace-pane .story-outline-summary {
+  padding-right: 18px;
+  border-right: 1px solid #ececec;
+}
+.text-workspace-pane .story-outline-summary > p,
+.text-workspace-pane .season-arc-section > p {
+  margin: 8px 0 0;
+  color: #696969;
+  font-size: 11px;
+  line-height: 1.65;
+}
+.text-workspace-pane .story-outline-summary > p {
+  font-size: 13px;
+  line-height: 1.75;
+}
+.text-workspace-pane .season-arc-section > p {
+  font-size: 12px;
+  line-height: 1.7;
+}
+.text-workspace-pane .story-section-label {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+}
+.text-workspace-pane .story-section-label small {
+  flex: 1 1 auto;
+}
+.episode-outline-strip,
+.character-strip {
+  display: flex;
+  min-width: 0;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 1px 7px;
+  scrollbar-width: thin;
+  scrollbar-color: #dedede transparent;
+}
+.episode-outline-strip > button,
+.character-strip > button {
+  display: grid;
+  min-width: 145px;
+  flex: 0 0 auto;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 8px;
+  padding: 7px 9px;
+  border: 1px solid #e8e8e8;
+  border-radius: 7px;
+  background: #fff;
+  color: #727272;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+.episode-outline-strip > button:hover,
+.character-strip > button:hover {
+  border-color: #d6d6d6;
+  background: #f9f9f9;
+}
+.episode-outline-strip > button.is-active,
+.character-strip > button.is-active {
+  border-color: #bebebe;
+  background: #f5f5f5;
+  color: #505050;
+}
+.episode-outline-strip > button > span,
+.character-strip > button > span {
+  color: #929292;
+  font:
+    9px "DM Mono",
+    monospace;
+}
+.episode-outline-strip > button > b,
+.character-strip > button > b {
+  overflow: hidden;
+  color: #595959;
+  font-size: 10px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.episode-outline-strip > button > small,
+.character-strip > button > small {
+  grid-column: 2;
+  overflow: hidden;
+  color: #a2a2a2;
+  font-size: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.text-workspace-pane .character-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+  margin-top: 7px;
+}
+.text-workspace-pane .character-card {
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
+  border-color: #e9e9e9;
+  background: #fff;
+}
+.text-workspace-pane .character-visual {
+  display: none;
+}
+.text-workspace-pane .character-card-body {
+  padding: 13px 15px 11px;
+}
+.text-workspace-pane .hooks-episode-card {
+  margin-top: 8px;
+  padding: 11px;
+  border-color: #eaeaea;
+  border-radius: 8px;
+  background: #fff;
+}
+.text-workspace-pane .hooks-episode-card > header {
+  margin-bottom: 8px;
+}
+.text-workspace-pane .hooks-episode-card > header h3 {
+  font-size: 12px;
+}
+.text-workspace-pane .hooks-beat-grid {
+  gap: 7px;
+}
+.text-workspace-pane .hooks-beat-grid > div {
+  padding: 8px;
+  border: 1px solid #f0f0f0;
+  border-radius: 6px;
+  background: #fbfbfb;
+}
+.text-workspace-pane .hooks-beat-grid p {
+  margin-top: 5px;
+  font-size: 10px;
+  line-height: 1.6;
+}
+.text-workspace-pane .script-workspace,
+.text-workspace-pane .script-layout,
+.text-workspace-pane .script-editor-card {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.text-workspace-pane .script-layout {
+  display: flex;
+  min-width: 0;
+  align-items: stretch;
+  flex-direction: column;
+  gap: 8px;
+}
+.text-workspace-pane .episode-rail {
+  display: flex;
+  min-width: 0;
+  gap: 5px;
+  overflow-x: auto;
+  padding: 0 0 7px;
+  border: 0;
+  border-bottom: 1px solid #ebebeb;
+  border-radius: 0;
+  background: transparent;
+}
+.text-workspace-pane .episode-rail .rail-label {
+  display: none;
+}
+.text-workspace-pane .episode-rail-item {
+  width: auto;
+  min-width: 130px;
+  flex: 0 0 auto;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 3px 7px;
+  padding: 6px 8px;
+  border: 1px solid #e8e8e8;
+  border-radius: 6px;
+}
+.text-workspace-pane .episode-rail-item:hover {
+  background: #f9f9f9;
+}
+.text-workspace-pane .episode-rail-item.episode-selected {
+  border-color: #c5c5c5;
+  background: #f5f5f5;
+}
+.text-workspace-pane .episode-rail-item > span {
+  color: #8f8f8f;
+  font-size: 8px;
+}
+.text-workspace-pane .episode-rail-item b {
+  grid-column: 2;
+  font-family: var(--sans);
+  font-size: 9px;
+  font-weight: 650;
+}
+.text-workspace-pane .episode-rail-item small {
+  grid-column: 2;
+  font-size: 7px;
+}
+.text-workspace-pane .script-editor-card {
+  border-color: #e8e8e8;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: none;
+}
+.text-workspace-pane .script-editor-head {
+  gap: 10px;
+  padding: 10px 12px;
+}
+.text-workspace-pane .script-editor-head h3 {
+  font-size: 15px;
+}
+.text-workspace-pane .script-format-note {
+  display: inline-flex;
+  margin-left: 9px;
+  color: #8f8f8f;
+  font-size: 9px;
+  font-weight: 600;
+}
+.text-workspace-pane .script-meta-details {
+  border-bottom: 1px solid #ececec;
+}
+.text-workspace-pane .script-meta-details > .ui-collapsible-trigger,
+.text-workspace-pane .script-ai-revision > .ui-collapsible-trigger {
+  display: flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px;
+  color: #727272;
+  cursor: pointer;
+  list-style: none;
+}
+.text-workspace-pane .script-meta-details > .ui-collapsible-trigger::-webkit-details-marker,
+.text-workspace-pane .script-ai-revision > .ui-collapsible-trigger::-webkit-details-marker {
+  display: none;
+}
+.text-workspace-pane .script-meta-details > .ui-collapsible-trigger > span,
+.text-workspace-pane .script-ai-revision > .ui-collapsible-trigger > span {
+  color: #6b6b6b;
+  font-size: 9px;
+  font-weight: 650;
+}
+.text-workspace-pane .script-meta-details > .ui-collapsible-trigger > small,
+.text-workspace-pane .script-ai-revision > .ui-collapsible-trigger > small {
+  margin-left: auto;
+  color: #9e9e9e;
+  font-size: 8px;
+}
+.text-workspace-pane .script-meta-details > .ui-collapsible-trigger > svg:last-child,
+.text-workspace-pane .script-ai-revision > .ui-collapsible-trigger > svg:last-child {
+  color: #a3a3a3;
+  transition: transform 0.15s ease;
+}
+.text-workspace-pane
+  .script-meta-details[data-state="open"]
+  > .ui-collapsible-trigger
+  > svg:last-child,
+.text-workspace-pane
+  .script-ai-revision[data-state="open"]
+  > .ui-collapsible-trigger
+  > svg:last-child {
+  transform: rotate(90deg);
+}
+.text-workspace-pane .episode-meta-editor {
+  margin: 0;
+  padding: 9px 11px;
+  border: 0;
+  border-radius: 0;
+  background: #fbfbfb;
+}
+.text-workspace-pane .script-textarea {
+  min-height: min(46vh, 420px);
+}
+.text-workspace-pane .script-ai-revision {
+  border-top: 1px solid #ececec;
+}
+.text-workspace-pane .script-ai-revision .revision-panel {
+  margin: 0;
+  padding: 10px 12px 12px;
+  border: 0;
+  border-radius: 0;
+  background: #fbfbfb;
+}
+.text-workspace-pane .script-ai-revision .revision-panel > div:first-child {
+  display: none;
+}
+.text-workspace-pane .story-plan-heading > span {
+  color: #727272;
+  font-size: 11px;
+}
+.text-workspace-pane .story-section-label > span {
+  font-size: 13px;
+}
+.text-workspace-pane .story-outline-summary > p {
+  font-size: 14px;
+  line-height: 1.8;
+}
+.text-workspace-pane .season-arc-section > p {
+  font-size: 13px;
+  line-height: 1.75;
+}
+.episode-outline-strip > button,
+.character-strip > button {
+  min-width: 160px;
+  min-height: 47px;
+  padding: 8px 10px;
+}
+.episode-outline-strip > button > span,
+.character-strip > button > span {
+  font-size: 10px;
+}
+.episode-outline-strip > button > b,
+.character-strip > button > b {
+  font-size: 12px;
+}
+.episode-outline-strip > button > small,
+.character-strip > button > small {
+  font-size: 9px;
+}
+.text-workspace-pane .hooks-beat-grid > div > small {
+  font-size: 11px;
+}
+.text-workspace-pane .hooks-beat-grid p {
+  font-size: 12px;
+  line-height: 1.7;
+}
+.text-workspace-pane .character-description,
+.text-workspace-pane .character-info p {
+  font-size: 13px;
+  line-height: 1.75;
+}
+.text-workspace-pane .character-info span {
+  font-size: 10px;
+}
+.text-workspace-pane .character-title-row h3 {
+  font-size: 25px;
+}
+.text-workspace-pane .hooks-episode-card > header h3 {
+  font-size: 14px;
+}
+.text-workspace-pane .episode-rail-item b {
+  font-size: 11px;
+}
+.text-workspace-pane .episode-rail-item small {
+  font-size: 9px;
+}
+.text-workspace-pane .script-meta-details > .ui-collapsible-trigger > span,
+.text-workspace-pane .script-ai-revision > .ui-collapsible-trigger > span {
+  font-size: 11px;
+}
+@keyframes text-pane-in {
+  from {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (max-width: 780px) {
+  .text-workspace-nav {
+    padding-inline: 8px;
+  }
+  .text-workspace-nav button {
+    min-height: 32px;
+    gap: 6px;
+  }
+  .text-workspace-pane {
+    padding: 10px 10px 17px;
+  }
+  .story-premise-grid {
+    grid-template-columns: 1fr;
+    gap: 11px;
+  }
+  .text-workspace-pane .story-outline-summary {
+    padding: 0 0 10px;
+    border-right: 0;
+    border-bottom: 1px solid #ececec;
+  }
+  .text-workspace-pane .hooks-beat-grid {
+    grid-template-columns: 1fr;
+  }
+  .text-workspace-pane .script-editor-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .text-workspace-pane .script-format-note {
+    display: block;
+    margin: 3px 0 0;
+  }
+  .text-workspace-pane .script-toolbar-actions {
+    width: 100%;
+    flex-direction: row;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .text-workspace-pane {
+    animation: none;
+  }
+}
+.welcome-copy > p {
+  margin: 14px 0 18px;
+  line-height: 1.75;
+}
+.setup-card {
+  padding: 15px 16px 12px;
+}
+.setup-card-head {
+  padding-bottom: 10px;
+}
+.setup-step {
+  min-height: 39px;
+  padding-block: 7px;
+}

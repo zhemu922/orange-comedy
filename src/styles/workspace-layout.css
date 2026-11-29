@@ -1,0 +1,341 @@
+/* Match assistant message alignment and vertical flow used by other chat views. */
+.creation-chat-primary .creative-chat-thread.is-welcome-state {
+  justify-content: flex-start;
+}
+
+.creation-chat-primary .creative-chat-message.assistant {
+  align-self: flex-start;
+}
+
+/* The persistent sidebar replaces the duplicate global page header. */
+.topbar {
+  display: none;
+}
+
+@media (max-width: 780px) {
+  .topbar {
+    display: flex;
+    flex: 0 0 44px;
+    height: 44px;
+    justify-content: flex-start;
+    padding: 0 10px;
+    border: 0;
+    background: var(--background);
+    box-shadow: none;
+  }
+
+  .topbar .breadcrumb,
+  .topbar .topbar-right {
+    display: none;
+  }
+
+  .topbar .mobile-menu {
+    display: inline-flex;
+    margin: 0;
+  }
+
+  .content-scroll {
+    height: calc(100dvh - 44px);
+  }
+}
+
+@media (max-width: 520px) {
+  .topbar {
+    flex-basis: 42px;
+    height: 42px;
+  }
+
+  .content-scroll {
+    height: calc(100dvh - 42px);
+  }
+}
+
+/* Shared page gutters keep every studio module on the same content grid. */
+:root {
+  --studio-page-gutter: 28px;
+  --studio-page-block-space: 24px;
+}
+
+.content-scroll,
+.content-scroll-project,
+.content-scroll-models,
+.content-scroll-creation {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  padding: var(--studio-page-block-space) var(--studio-page-gutter);
+}
+
+.welcome-screen,
+.project-home,
+.skills-workspace,
+.trash-workspace,
+.new-project-page {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.new-project-header {
+  margin-top: 0;
+}
+
+.model-settings-embedded > .model-settings-main > .model-page-content {
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 20px 0 var(--studio-page-block-space);
+}
+
+.model-settings-page:not(.model-settings-embedded) .model-page-content {
+  width: min(1580px, 100%);
+  padding: var(--studio-page-block-space) var(--studio-page-gutter);
+}
+
+.model-settings-page .model-settings-main > .model-page-content {
+  padding-block: 0;
+}
+
+@media (max-width: 1100px) {
+  :root {
+    --studio-page-gutter: 22px;
+  }
+}
+
+@media (max-width: 780px) {
+  .model-settings-embedded > .model-settings-main > .model-page-content {
+    padding: 18px 0 42px;
+  }
+}
+
+@media (max-width: 780px) {
+  :root {
+    --studio-page-gutter: 18px;
+    --studio-page-block-space: 18px;
+  }
+}
+
+@media (max-width: 520px) {
+  :root {
+    --studio-page-gutter: 14px;
+    --studio-page-block-space: 14px;
+  }
+}
+
+@media (min-width: 781px) {
+  .studio-shell {
+    transition: grid-template-columns 180ms ease;
+  }
+
+  .studio-shell .brand-mark {
+    transform: none;
+    border-color: var(--border);
+    border-radius: 11px;
+    background: var(--accent);
+    color: var(--foreground);
+  }
+
+  .sidebar-collapse-toggle {
+    display: inline-grid;
+    width: 32px;
+    height: 30px;
+    flex: 0 0 32px;
+    place-items: center;
+    padding: 0;
+    border-radius: 8px;
+    color: var(--muted-foreground);
+  }
+
+  .sidebar-collapse-toggle:hover {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+
+  .studio-shell.sidebar-is-collapsed {
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+
+  .sidebar-is-collapsed .sidebar {
+    padding-inline: 6px;
+  }
+
+  .sidebar-is-collapsed .brand-row {
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
+    padding: 1px 0 22px;
+  }
+
+  .sidebar-is-collapsed .brand-mark {
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    border-color: transparent;
+    background: transparent;
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  .sidebar-is-collapsed .brand-row > div:not(.brand-mark) {
+    display: none;
+  }
+
+  .sidebar-collapse-toggle {
+    width: 36px;
+    height: 30px;
+    flex-basis: 36px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--background);
+  }
+
+  .sidebar-is-collapsed .side-section-label,
+  .sidebar-is-collapsed .side-section-title > span,
+  .sidebar-is-collapsed .side-link > span,
+  .sidebar-is-collapsed .project-link-copy,
+  .sidebar-is-collapsed .project-link > .spin,
+  .sidebar-is-collapsed .side-empty,
+  .sidebar-is-collapsed .provider-row,
+  .sidebar-is-collapsed .provider-settings-hint,
+  .sidebar-is-collapsed .provider-card-head > .provider-light,
+  .sidebar-is-collapsed .provider-card-head > span:last-child,
+  .sidebar-is-collapsed .profile-row > div:nth-child(2) {
+    display: none;
+  }
+
+  .sidebar-is-collapsed .side-link {
+    justify-content: center;
+    gap: 0;
+    padding: 10px 0;
+  }
+
+  .sidebar-is-collapsed .side-project-recent-label {
+    display: none;
+  }
+
+  .sidebar-is-collapsed .side-session-list-label,
+  .sidebar-is-collapsed .side-session-search,
+  .sidebar-is-collapsed .side-project-search,
+  .sidebar-is-collapsed .side-session-copy,
+  .sidebar-is-collapsed .side-session-empty-copy,
+  .sidebar-is-collapsed .side-project-empty-copy {
+    display: none;
+  }
+
+  .sidebar-is-collapsed .side-session-list {
+    max-height: min(28vh, 250px);
+  }
+
+  .sidebar-is-collapsed .side-session-open {
+    justify-content: center;
+    min-height: 34px;
+    padding: 6px 0;
+  }
+
+  .sidebar-is-collapsed .side-session-row {
+    justify-content: center;
+  }
+
+  .sidebar-is-collapsed .side-session-delete {
+    display: none;
+  }
+
+  .sidebar-is-collapsed .side-session-empty {
+    min-height: 32px;
+    justify-content: center;
+    margin: 2px 0;
+    padding: 2px;
+    border-color: transparent;
+    background: transparent;
+  }
+
+  .sidebar-is-collapsed .side-session-empty-icon {
+    width: 26px;
+    height: 26px;
+    flex-basis: 26px;
+    background: transparent;
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  .sidebar-is-collapsed .side-project-group .project-list {
+    max-height: min(28vh, 248px);
+  }
+
+  .sidebar-is-collapsed .side-project-empty {
+    min-height: 32px;
+    justify-content: center;
+    margin: 2px 0;
+    padding: 2px;
+    border-color: transparent;
+    background: transparent;
+  }
+
+  .sidebar-is-collapsed .side-project-empty-icon {
+    width: 26px;
+    height: 26px;
+    flex-basis: 26px;
+    background: transparent;
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  .sidebar-is-collapsed .side-section-title {
+    justify-content: center;
+    margin: 15px 0 7px;
+  }
+
+  .sidebar-is-collapsed .side-section-title .mini-icon {
+    width: 36px;
+    height: 32px;
+  }
+
+  .sidebar-is-collapsed .project-link {
+    justify-content: center;
+    padding: 10px 0;
+  }
+
+  .sidebar-is-collapsed .provider-card {
+    width: 100%;
+    margin: 10px 0 12px;
+    padding: 9px 0;
+  }
+
+  .sidebar-is-collapsed .provider-card-head {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .sidebar-is-collapsed .provider-card-head > svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .sidebar-is-collapsed .profile-row {
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 0 2px;
+  }
+
+  .sidebar-is-collapsed .workspace-menu-trigger {
+    width: 30px;
+    height: 30px;
+    flex-basis: 30px;
+  }
+
+  .sidebar-is-collapsed .avatar-small {
+    background: var(--muted);
+    color: var(--muted-foreground);
+    font-size: 13px;
+    cursor: default;
+  }
+}
+
+@media (max-width: 780px) {
+  .sidebar-collapse-toggle,
+  .sidebar-tooltip {
+    display: none;
+  }
+}

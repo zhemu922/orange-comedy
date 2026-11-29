@@ -1,0 +1,130 @@
+/* Final shared conversation layout overrides: identical message alignment on creation and project pages. */
+.creative-chat-thread {
+  align-items: stretch;
+}
+.creative-chat-message {
+  width: min(100%, 900px);
+  max-width: 100%;
+  flex: 0 0 auto;
+  align-self: flex-start;
+}
+.creative-chat-message.user {
+  width: min(82%, 760px);
+  max-width: 100%;
+  align-self: flex-end;
+}
+.creative-chat-message > .creative-chat-content {
+  min-width: 0;
+  flex: 1 1 auto;
+  width: 100%;
+}
+.creative-chat-message.user > .creative-chat-content {
+  flex: 0 1 auto;
+  width: fit-content;
+  max-width: min(100%, 760px);
+}
+.creative-chat-message .chat-process-panel {
+  width: 100%;
+}
+.project-ai-drawer .creative-chat-message,
+.project-dual-workspace .creative-command-body .creative-chat-message {
+  width: 100%;
+  max-width: 100%;
+}
+.project-ai-drawer .creative-chat-message.user,
+.project-dual-workspace .creative-command-body .creative-chat-message.user {
+  width: min(82%, 760px);
+}
+.creative-chat-composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+}
+.creative-chat-composer > .ui-button {
+  align-self: start;
+  min-height: 48px;
+  margin: 0;
+}
+.creative-chat-input-wrap {
+  width: 100%;
+}
+.story-plan-actions {
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.story-plan-actions .ui-button {
+  min-height: 36px;
+  justify-content: center;
+}
+.ai-edit-context > .ui-select-field {
+  min-width: 0;
+  gap: 3px;
+}
+.ai-edit-context .ui-select-label {
+  color: #949494;
+  font-size: 10px;
+}
+.ai-edit-context .ui-select-trigger {
+  min-height: 36px;
+  padding-inline: 9px;
+  border-color: #e6e6e6;
+  border-radius: 7px;
+  color: #626262;
+  font-size: 11px;
+}
+.ai-edit-context .ui-select-trigger:hover,
+.ai-edit-context .ui-select-trigger.is-open {
+  border-color: #bdbdbd;
+  background: #fff;
+  box-shadow: 0 0 0 3px #f0f0f0;
+}
+.ai-edit-context .ui-select-chevron {
+  color: #919191;
+}
+.ai-edit-context .ui-select-trigger.is-open .ui-select-chevron {
+  color: #6c6c6c;
+}
+.ai-edit-context .ui-select-popover {
+  top: calc(100% + 5px);
+  width: min(300px, calc(100vw - 48px));
+  border-color: #e6e6e6;
+  border-radius: 10px;
+  box-shadow: 0 14px 32px #3636361c;
+}
+.ai-edit-context .ui-select-option {
+  min-height: 37px;
+  font-size: 11px;
+}
+.ai-edit-context .ui-select-option:hover,
+.ai-edit-context .ui-select-option.selected {
+  background: #f4f4f4;
+  color: #5d5d5d;
+}
+.ai-edit-context .ui-select-option.selected svg {
+  color: #777777;
+}
+
+@media (max-width: 780px) {
+  .story-plan-actions {
+    width: 100%;
+  }
+  .story-plan-actions .ui-button {
+    min-width: 0;
+    flex: 1 1 0;
+  }
+  .creative-chat-message.user {
+    width: min(92%, 760px);
+  }
+}
+@media (max-width: 480px) {
+  .ai-edit-context {
+    grid-template-columns: minmax(0, 1fr) minmax(116px, 0.85fr) auto;
+  }
+  .ai-edit-context .ui-select-popover {
+    width: min(280px, calc(100vw - 32px));
+  }
+  .creative-chat-message.user {
+    width: min(96%, 760px);
+  }
+}

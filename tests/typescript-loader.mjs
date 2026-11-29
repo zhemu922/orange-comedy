@@ -25,7 +25,7 @@ if (!Module._extensions[".ts"]) {
   };
 }
 
-export async function loadTypeScriptModule(relativePath) {
+export async function loadTypeScriptModule(relativePath, dependencies = {}) {
   const filename = resolve(process.cwd(), relativePath);
   const source = await readFile(filename, "utf8");
   const compiled = ts.transpileModule(source, {
@@ -49,8 +49,10 @@ export async function loadTypeScriptModule(relativePath) {
     );
   const compiledModule = { exports: {} };
   const localRequire = createRequire(filename);
+  const requireDependency = (request) =>
+    Object.hasOwn(dependencies, request) ? dependencies[request] : localRequire(request);
   new Function("require", "module", "exports", compiled.outputText)(
-    localRequire,
+    requireDependency,
     compiledModule,
     compiledModule.exports,
   );

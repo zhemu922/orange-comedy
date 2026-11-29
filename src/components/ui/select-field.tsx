@@ -15,16 +15,18 @@ export default function SelectField({
   value,
   options,
   onChange,
+  disabled = false,
 }: {
   label: string;
   value: string;
   options: SelectOption[];
   onChange: (value: string) => void;
+  disabled?: boolean;
 }) {
   return (
     <div className="ui-select-field">
       <span className="ui-select-label">{label}</span>
-      <Select value={value || undefined} onValueChange={onChange}>
+      <Select value={value || undefined} onValueChange={onChange} disabled={disabled}>
         <SelectTrigger className="ui-select-field-trigger" aria-label={label}>
           <SelectValue placeholder="请选择" />
         </SelectTrigger>

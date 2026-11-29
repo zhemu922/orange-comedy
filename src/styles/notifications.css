@@ -1,0 +1,98 @@
+.global-notification-viewport {
+  position: fixed;
+  z-index: 1600;
+  top: max(20px, env(safe-area-inset-top));
+  right: max(20px, env(safe-area-inset-right));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100dvh - 40px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+  outline: none;
+}
+
+.global-notification {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card, #fff);
+  color: var(--foreground, #242424);
+  box-shadow: 0 8px 30px rgb(0 0 0 / 12%);
+  pointer-events: auto;
+  touch-action: pan-y;
+}
+
+.global-notification-content {
+  min-width: 0;
+  flex: 1;
+}
+.global-notification-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+.global-notification-description {
+  margin-top: 5px;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  max-height: 40dvh;
+  overflow-y: auto;
+}
+.global-notification-icon {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: #53769c;
+}
+.global-notification-success .global-notification-icon {
+  color: #25834d;
+}
+.global-notification-error .global-notification-icon {
+  color: #c43c39;
+}
+.global-notification-close {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  margin: -3px -3px 0 0;
+}
+.global-notification:focus-visible {
+  outline: 2px solid #e69a32;
+  outline-offset: 3px;
+}
+.global-notification[data-swipe="move"] {
+  transform: translateX(var(--radix-toast-swipe-move-x));
+}
+.global-notification[data-swipe="cancel"] {
+  transform: translateX(0);
+  transition: transform 160ms ease-out;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .global-notification[data-state="open"] {
+    animation: notification-enter 180ms ease-out;
+  }
+  @keyframes notification-enter {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+@media (max-width: 600px) {
+  .global-notification-viewport {
+    top: max(12px, env(safe-area-inset-top));
+    right: 16px;
+  }
+}
