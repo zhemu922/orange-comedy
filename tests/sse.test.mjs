@@ -35,3 +35,33 @@ test("shared SSE response converts thrown errors to an error event", async () =>
 
   assert.match(await readStream(response), /event: error\ndata: \{"error":"上游连接中断"\}/);
 });
+
+test("client disconnect stops further emits but still lets run finish persistence work", async () => {
+  let resolveWork;
+  const work = new Promise((resolve) => {
+    resolveWork = resolve;
+  });
+  const persisted = [];
+
+  const response = createEventStream(async (emit) => {
+    emit("progress", { stage: "before-disconnect" });
+    await work;
+    persisted.push("assistant-saved");
+    emit("result", { result: { reply: "should-not-reach-client" } });
+    emit("done", {});
+  });
+
+  const reader = response.body.getReader();
+  const first = await reader.read();
+  assert.equal(first.done, false);
+  assert.match(Buffer.from(first.value).toString("utf8"), /before-disconnect/);
+  await reader.cancel();
+
+  resolveWork();
+  await work;
+  await new Promise((resolve) => setTimeout(resolve, 20));
+
+  assert.deepEqual(persisted, ["assistant-saved"]);
+  const afterCancel = await reader.read();
+  assert.equal(afterCancel.done, true);
+});

@@ -17,14 +17,18 @@ export function useWorkspaceActions() {
     setError,
     setNotice,
   } = useWorkspace();
+  function pushPath(path: string) {
+    router.prefetch(path.split("?")[0] ?? path);
+    router.push(path);
+  }
   function openSettings(tab: SettingsTab = "text") {
     const kind = tab === "text" || tab === "image" || tab === "video";
-    router.push(workspacePaths.models(kind && !providers[tab] ? "vendors" : tab));
+    pushPath(workspacePaths.models(kind && !providers[tab] ? "vendors" : tab));
   }
   function handleMissingModel(reason: unknown) {
     const error = reason as Error & { code?: string; kind?: string };
     if (error?.code !== "MODEL_NOT_ASSIGNED") return false;
-    router.push(
+    pushPath(
       workspacePaths.models(
         "assignments",
         error.kind === "image" || error.kind === "video" ? error.kind : "text",
@@ -42,7 +46,7 @@ export function useWorkspaceActions() {
       });
       await Promise.all([refreshProjects(), refreshProjects("trash"), refreshCreativeSessions()]);
       setNotice("项目已移入回收站，可以在 7 天内恢复。");
-      router.push(workspacePaths.trash);
+      pushPath(workspacePaths.trash);
     } catch (e) {
       setError(e instanceof Error ? e.message : "移入回收站失败");
     }

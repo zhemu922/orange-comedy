@@ -39,7 +39,7 @@
 
 .workspace-menu-heading span {
   color: var(--muted-foreground);
-  font-size: 10px;
+  font-size: var(--text-caption);
 }
 
 .workspace-menu .ui-dropdown-item {
@@ -59,18 +59,18 @@
 
 .workspace-menu .ui-dropdown-item > small {
   margin-left: auto;
-  font-size: 10px;
+  font-size: var(--text-caption);
   white-space: nowrap;
 }
 
 .workspace-menu .is-configured,
 .workspace-menu-footnote.is-configured {
-  color: #15803d;
+  color: var(--status-success);
 }
 
 .workspace-menu .is-unconfigured,
 .workspace-menu-footnote.is-unconfigured {
-  color: #b91c1c;
+  color: var(--status-error);
 }
 
 .workspace-menu-separator {
@@ -85,15 +85,15 @@
   gap: 7px;
   padding: 6px 9px 5px;
   color: var(--muted-foreground);
-  font-size: 10px;
+  font-size: var(--text-caption);
 }
 
 .workspace-menu-footnote.is-configured {
-  color: #15803d;
+  color: var(--status-success);
 }
 
 .workspace-menu-footnote.is-unconfigured {
-  color: #b91c1c;
+  color: var(--status-error);
 }
 
 @media (max-width: 760px) {

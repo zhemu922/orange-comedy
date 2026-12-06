@@ -4,24 +4,27 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { db } from "./database";
-import { creativeSkills, type CreativeSkillId } from "./skill-catalog";
+import {
+  builtinSkillLibrary,
+  creativeSkills,
+  getBuiltinSkillEntry,
+  getCoreBuiltinForStage,
+  type BuiltinSkillId,
+  type CreativeSkillId,
+} from "./skill-catalog";
+import type { SkillDefinition } from "./skill-definition";
+import {
+  describeSkillMatch,
+  matchCreativeSkills,
+  type SkillMatchContext,
+  type SkillMatchResult,
+} from "./skill-match";
 
-export { creativeSkills };
-export type { CreativeSkillId };
-
-export interface SkillDefinition {
-  id: string;
-  stageId: CreativeSkillId;
-  name: string;
-  agent: string;
-  description: string;
-  /** Effective instructions sent to the model. Built-in rules stay in force for custom Skills. */
-  instructions: string;
-  baseInstructions?: string;
-  customInstructions?: string;
-  source: "builtin" | "custom";
-  active: boolean;
-}
+export { creativeSkills, builtinSkillLibrary };
+export { matchCreativeSkills, describeSkillMatch };
+export type { CreativeSkillId, BuiltinSkillId };
+export type { SkillDefinition } from "./skill-definition";
+export type { SkillMatchContext, SkillMatchResult, SkillMatchPurpose } from "./skill-match";
 
 type CustomSkillRow = {
   id: string;
@@ -33,35 +36,23 @@ type CustomSkillRow = {
   active: number;
 };
 
-const upstreamScreenwritingReferences: Partial<Record<CreativeSkillId, string[]>> = {
-  "story-architecture": [
-    "upstream/screenwriting-skills/skills/sw-workflow/SKILL.md",
-    "upstream/screenwriting-skills/skills/sw-series-engine-bible/SKILL.md",
-    "upstream/screenwriting-skills/skills/sw-series-structure/SKILL.md",
-    "upstream/screenwriting-skills/skills/sw-chinese-series-practice/SKILL.md",
-  ],
-  screenwriting: [
-    "upstream/screenwriting-skills/skills/sw-story-structure/SKILL.md",
-    "upstream/screenwriting-skills/skills/sw-series-structure/SKILL.md",
-    "upstream/screenwriting-skills/skills/sw-scene-craft/SKILL.md",
-    "upstream/screenwriting-skills/skills/sw-dialogue/SKILL.md",
-    "upstream/screenwriting-skills/skills/sw-chinese-series-practice/SKILL.md",
-  ],
-};
+function readSkillBody(relativeFile: string): string {
+  return readFileSync(join(process.cwd(), "skills", relativeFile), "utf8");
+}
 
-function builtinInstructions(id: CreativeSkillId): string {
-  const skill = creativeSkills.find((item) => item.id === id);
-  if (!skill) throw new Error(`未知创作 Skill 阶段: ${id}`);
-  const skillsDir = join(process.cwd(), "skills");
-  const productionContract = readFileSync(join(skillsDir, "production-contract.md"), "utf8");
-  const stageInstructions = readFileSync(join(skillsDir, skill.file), "utf8");
-  const references = (upstreamScreenwritingReferences[id] ?? [])
-    .map((file) => {
-      const source = readFileSync(join(skillsDir, file), "utf8");
-      return `\n\n---\n\n【上游 MIT 编剧方法：${file.split("/").at(-2) ?? file}】\n${source}`;
-    })
-    .join("");
-  return `${productionContract}\n\n---\n\n${stageInstructions}${references}`;
+function productionContract(): string {
+  return readFileSync(join(process.cwd(), "skills", "production-contract.md"), "utf8");
+}
+
+/** Core or specialist file only (no contract) — used when composing. */
+function builtinBodyForId(id: string): string {
+  const entry = getBuiltinSkillEntry(id);
+  if (!entry) throw new Error(`未知内置 Skill: ${id}`);
+  return readSkillBody(entry.file);
+}
+
+function withContract(body: string): string {
+  return `${productionContract()}\n\n---\n\n${body}`;
 }
 
 function effectiveInstructions(baseInstructions: string, customInstructions: string): string {
@@ -76,8 +67,21 @@ function effectiveInstructions(baseInstructions: string, customInstructions: str
   ].join("\n\n");
 }
 
+function listCustomRowsForStage(stageId: CreativeSkillId): CustomSkillRow[] {
+  return db
+    .prepare(
+      "SELECT id, stage_id, name, agent, description, instructions, active FROM custom_skills WHERE stage_id = ? ORDER BY updated_at DESC",
+    )
+    .all(stageId) as CustomSkillRow[];
+}
+
+function latestCustomForStage(stageId: CreativeSkillId): CustomSkillRow | undefined {
+  return listCustomRowsForStage(stageId)[0];
+}
+
 const customFromRow = (row: CustomSkillRow): SkillDefinition => {
-  const baseInstructions = builtinInstructions(row.stage_id);
+  const core = getCoreBuiltinForStage(row.stage_id);
+  const baseInstructions = withContract(builtinBodyForId(core.id));
   return {
     id: row.id,
     stageId: row.stage_id,
@@ -88,53 +92,115 @@ const customFromRow = (row: CustomSkillRow): SkillDefinition => {
     baseInstructions,
     customInstructions: row.instructions,
     source: "custom",
-    active: Boolean(row.active),
+    active: false,
   };
 };
 
-function builtinSkill(id: CreativeSkillId, active: boolean): SkillDefinition {
-  const skill = creativeSkills.find((item) => item.id === id);
-  if (!skill) throw new Error(`未知创作 Skill 阶段: ${id}`);
-  const baseInstructions = builtinInstructions(id);
+function builtinFromEntry(entry: (typeof builtinSkillLibrary)[number]): SkillDefinition {
+  const baseInstructions = withContract(builtinBodyForId(entry.id));
   return {
-    id: skill.id,
-    stageId: skill.id,
-    name: skill.name,
-    agent: skill.agent,
-    description: skill.description,
+    id: entry.id,
+    stageId: entry.stageId,
+    name: entry.name,
+    agent: entry.agent,
+    description: entry.description,
     instructions: baseInstructions,
     baseInstructions,
     customInstructions: "",
     source: "builtin",
-    active,
+    role: entry.role,
+    active: false,
   };
 }
 
+function composeMatchedInstructions(
+  match: SkillMatchResult,
+  custom: CustomSkillRow | undefined,
+): { instructions: string; baseInstructions: string; customInstructions: string } {
+  const sections: string[] = [productionContract()];
+  for (const skillId of match.matchedSkillIds) {
+    const entry = getBuiltinSkillEntry(skillId);
+    if (!entry) continue;
+    const label = entry.role === "core" ? "阶段核心" : "匹配专项";
+    sections.push(`---\n\n## ${label}：${entry.name}\n\n${builtinBodyForId(skillId)}`);
+  }
+  const baseInstructions = sections.join("\n\n");
+  const customInstructions = custom?.instructions?.trim() ?? "";
+  return {
+    baseInstructions,
+    customInstructions,
+    instructions: effectiveInstructions(baseInstructions, customInstructions),
+  };
+}
+
+/**
+ * Context-aware skill resolution: stage core + matched specialists + optional custom overlay.
+ * Never replaces the core with a specialist alone.
+ */
+export function resolveMatchedSkill(context: SkillMatchContext): SkillDefinition {
+  const match = matchCreativeSkills(context);
+  const core = getCoreBuiltinForStage(context.stageId);
+  const specialists = match.specialistIds
+    .map((id) => getBuiltinSkillEntry(id))
+    .filter(Boolean) as Array<(typeof builtinSkillLibrary)[number]>;
+  const custom = latestCustomForStage(context.stageId);
+  const composed = composeMatchedInstructions(match, custom);
+
+  const specialistNames = specialists.map((item) => item.name);
+  const name =
+    specialistNames.length > 0 ? `${core.name} · ${specialistNames.join(" / ")}` : core.name;
+  const agent =
+    specialistNames.length > 0
+      ? `${core.agent}（匹配：${specialistNames.join("、")}）`
+      : core.agent;
+
+  return {
+    id: core.id,
+    stageId: context.stageId,
+    name,
+    agent,
+    description: describeSkillMatch(match),
+    instructions: composed.instructions,
+    baseInstructions: composed.baseInstructions,
+    customInstructions: composed.customInstructions,
+    source: "matched",
+    role: "core",
+    active: true,
+    matchedSkillIds: match.matchedSkillIds,
+    matchReasons: match.reasons,
+  };
+}
+
+/** List all library skills. `active` is unused for exclusive stage locking. */
 export function listCreativeSkills(): SkillDefinition[] {
   const custom = db
     .prepare(
       "SELECT id, stage_id, name, agent, description, instructions, active FROM custom_skills ORDER BY created_at DESC",
     )
     .all() as CustomSkillRow[];
-  const activeStages = new Set(
-    custom.filter((skill) => skill.active).map((skill) => skill.stage_id),
-  );
+
   return [
-    ...creativeSkills.map((skill) => builtinSkill(skill.id, !activeStages.has(skill.id))),
+    ...builtinSkillLibrary.map((entry) => builtinFromEntry(entry)),
     ...custom.map(customFromRow),
   ];
 }
 
+/**
+ * Compatibility lookup:
+ * - stage id → stage core only (no exclusive specialist swap)
+ * - builtin id → that builtin body + contract
+ * - custom id → custom overlay on stage core
+ */
 export function getCreativeSkill(id: string): SkillDefinition {
   const stage = creativeSkills.find((skill) => skill.id === id);
   if (stage) {
-    const custom = db
-      .prepare(
-        "SELECT id, stage_id, name, agent, description, instructions, active FROM custom_skills WHERE stage_id = ? AND active = 1 ORDER BY updated_at DESC LIMIT 1",
-      )
-      .get(stage.id) as CustomSkillRow | undefined;
-    return custom ? customFromRow(custom) : builtinSkill(stage.id, true);
+    // Bare stage lookup stays core-only; callers with task context must use resolveMatchedSkill.
+    return resolveMatchedSkill({ stageId: stage.id });
   }
+
+  const builtin = getBuiltinSkillEntry(id);
+  if (builtin) return builtinFromEntry(builtin);
+
   const custom = db
     .prepare(
       "SELECT id, stage_id, name, agent, description, instructions, active FROM custom_skills WHERE id = ?",
@@ -155,26 +221,19 @@ export function createCustomSkill(input: {
     throw new Error("请选择有效的工作流模块。");
   const id = `custom-${randomUUID()}`;
   const now = new Date().toISOString();
-  const transaction = db.transaction(() => {
-    db.prepare("UPDATE custom_skills SET active = 0, updated_at = ? WHERE stage_id = ?").run(
-      now,
-      input.stageId,
-    );
-    db.prepare(
-      `INSERT INTO custom_skills (id, stage_id, name, agent, description, instructions, active, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)`,
-    ).run(
-      id,
-      input.stageId,
-      input.name,
-      input.agent,
-      input.description,
-      input.instructions,
-      now,
-      now,
-    );
-  });
-  transaction();
+  db.prepare(
+    `INSERT INTO custom_skills (id, stage_id, name, agent, description, instructions, active, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+  ).run(
+    id,
+    input.stageId,
+    input.name,
+    input.agent,
+    input.description,
+    input.instructions,
+    now,
+    now,
+  );
 }
 
 export function updateCustomSkill(
@@ -189,50 +248,22 @@ export function updateCustomSkill(
 ): void {
   if (!creativeSkills.some((stage) => stage.id === input.stageId))
     throw new Error("请选择有效的工作流模块。");
-  const existing = db.prepare("SELECT stage_id, active FROM custom_skills WHERE id = ?").get(id) as
-    | { stage_id: CreativeSkillId; active: number }
+  const existing = db.prepare("SELECT id FROM custom_skills WHERE id = ?").get(id) as
+    | { id: string }
     | undefined;
   if (!existing) throw new Error("自定义 Skill 不存在。");
   const now = new Date().toISOString();
-  const transaction = db.transaction(() => {
-    if (existing.stage_id !== input.stageId)
-      db.prepare("UPDATE custom_skills SET active = 0, updated_at = ? WHERE stage_id = ?").run(
-        now,
-        existing.stage_id,
-      );
-    db.prepare("UPDATE custom_skills SET active = 0, updated_at = ? WHERE stage_id = ?").run(
-      now,
-      input.stageId,
-    );
-    db.prepare(
-      `UPDATE custom_skills SET stage_id = ?, name = ?, agent = ?, description = ?, instructions = ?, active = 1, updated_at = ? WHERE id = ?`,
-    ).run(input.stageId, input.name, input.agent, input.description, input.instructions, now, id);
-  });
-  transaction();
+  db.prepare(
+    `UPDATE custom_skills SET stage_id = ?, name = ?, agent = ?, description = ?, instructions = ?, active = 0, updated_at = ? WHERE id = ?`,
+  ).run(input.stageId, input.name, input.agent, input.description, input.instructions, now, id);
 }
 
-export function activateCreativeSkill(id: string): void {
-  const builtin = creativeSkills.find((skill) => skill.id === id);
-  const custom = builtin
-    ? null
-    : (db.prepare("SELECT id, stage_id FROM custom_skills WHERE id = ?").get(id) as
-        | { id: string; stage_id: CreativeSkillId }
-        | undefined);
-  const stageId = builtin?.id ?? custom?.stage_id;
-  if (!stageId) throw new Error("找不到要启用的 Skill。");
-  const now = new Date().toISOString();
-  const transaction = db.transaction(() => {
-    db.prepare("UPDATE custom_skills SET active = 0, updated_at = ? WHERE stage_id = ?").run(
-      now,
-      stageId,
-    );
-    if (custom)
-      db.prepare("UPDATE custom_skills SET active = 1, updated_at = ? WHERE id = ?").run(
-        now,
-        custom.id,
-      );
-  });
-  transaction();
+/**
+ * Deprecated exclusive activation. Kept for API compatibility; matching ignores it.
+ * Prefer context matching via resolveMatchedSkill.
+ */
+export function activateCreativeSkill(_id: string): void {
+  // No-op: pipeline and chat resolve skills from context instead of a single active slot.
 }
 
 export function deleteCustomSkill(id: string): void {

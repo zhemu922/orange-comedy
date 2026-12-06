@@ -42,15 +42,69 @@ export function getCreativeCheckpoint(job?: JobRecord) {
     : null;
 }
 
-export function getCreativeResumeStage(job: JobRecord): string | null {
-  const checkpoint = getCreativeCheckpoint(job);
-  if (checkpoint) return checkpoint.resumeStage;
-  if (job.kind !== "creative" || job.status !== "failed") return null;
-  const lastRunning = [...job.events].reverse().find((event) => event.status === "running");
-  return lastRunning &&
-    ["screenwriter", "storyboard_director", "continuity_editor"].includes(lastRunning.stage)
-    ? lastRunning.stage
-    : null;
+export function getCreativeResumeStage(
+  job: JobRecord,
+  relatedJobs: ReadonlyArray<JobRecord> = [],
+): string | null {
+  const jobsById = new Map(relatedJobs.map((item) => [item.id, item]));
+  jobsById.set(job.id, job);
+  const visited = new Set<string>();
+  let current: JobRecord | undefined = job;
+
+  while (current && !visited.has(current.id)) {
+    visited.add(current.id);
+    const checkpoint = getCreativeCheckpoint(current);
+    if (checkpoint) return checkpoint.resumeStage;
+    if (current.kind !== "creative") return null;
+
+    if (current.status === "failed") {
+      const lastRunning = [...current.events].reverse().find((event) => event.status === "running");
+      if (lastRunning) {
+        if (
+          ["screenwriter", "storyboard_director", "continuity_editor"].includes(lastRunning.stage)
+        )
+          return lastRunning.stage;
+        // A task that reached a workflow stage must not silently resume an older stage.
+        if (lastRunning.stage !== "queued") return null;
+      }
+    } else if (current.id === job.id) {
+      return null;
+    }
+
+    const parentId: unknown = current.payload?.resumeFromJobId;
+    current = typeof parentId === "string" ? jobsById.get(parentId) : undefined;
+  }
+
+  return null;
+}
+
+export function getCreativeFailureEpisodeNumber(
+  job?: JobRecord,
+  relatedJobs: ReadonlyArray<JobRecord> = [],
+): number | null {
+  if (!job || job.kind !== "creative") return null;
+  const jobsById = new Map(relatedJobs.map((item) => [item.id, item]));
+  jobsById.set(job.id, job);
+  const visited = new Set<string>();
+  let current: JobRecord | undefined = job;
+
+  while (current && !visited.has(current.id)) {
+    visited.add(current.id);
+    const failedEpisode = current.error?.match(/第\s*(\d+)\s*集/)?.[1];
+    if (failedEpisode) return Number(failedEpisode);
+    const storyboardEvent = [...current.events]
+      .reverse()
+      .find(
+        (event) => event.stage === "storyboard_director" && /第\s*\d+\s*集/.test(event.message),
+      );
+    const eventEpisode = storyboardEvent?.message.match(/第\s*(\d+)\s*集/)?.[1];
+    if (eventEpisode) return Number(eventEpisode);
+
+    const parentId: unknown = current.payload?.resumeFromJobId;
+    current = typeof parentId === "string" ? jobsById.get(parentId) : undefined;
+  }
+
+  return null;
 }
 
 // A retry must retain the original task's scope and must never rebuild creative assets.

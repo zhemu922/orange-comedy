@@ -1,0 +1,427 @@
+/* Video preview workspace — fill available height, Apple density. */
+
+.preview-workspace {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 100%;
+  padding: 0;
+}
+
+.preview-workspace .video-workspace-heading {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  margin-top: 12px;
+  padding: 0;
+}
+
+.preview-workspace .video-workspace-identity {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.preview-workspace .video-workspace-heading h2 {
+  margin: 0;
+  color: var(--foreground);
+  font-family: var(--sans);
+  font-size: var(--text-title);
+  font-weight: 650;
+  letter-spacing: -0.022em;
+  line-height: 1.18;
+}
+
+.preview-workspace .video-workspace-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  color: var(--label-tertiary);
+  font-size: var(--text-caption);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.preview-workspace .video-workspace-meta-sep {
+  color: color-mix(in oklch, var(--label-tertiary) 65%, transparent);
+  font-weight: 500;
+  user-select: none;
+}
+
+.preview-workspace .video-workspace-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.preview-workspace .video-workspace-actions .ui-select-field {
+  position: relative;
+  min-width: 168px;
+  max-width: min(100%, 260px);
+}
+
+/* Trigger already has aria-label; stacked label only costs vertical chrome. */
+.preview-workspace .video-workspace-actions .ui-select-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.preview-workspace .preview-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(248px, 0.88fr);
+  align-items: stretch;
+  gap: 12px;
+  margin: 0;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.preview-workspace .preview-player-shell,
+.preview-workspace .preview-side {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  flex-direction: column;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--fill-secondary);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--separator) 48%, transparent);
+  color: var(--foreground);
+}
+
+.preview-workspace .preview-stage {
+  display: grid;
+  position: relative;
+  place-items: center;
+  flex: 1 1 0;
+  min-height: 168px;
+  height: auto;
+  overflow: hidden;
+  background: color-mix(in oklch, var(--foreground) 90%, #141414);
+}
+
+.preview-workspace .preview-media {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  background: transparent;
+}
+
+.preview-workspace .preview-empty-visual {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  padding: var(--space-4);
+  background: transparent;
+  color: color-mix(in oklch, white 88%, transparent);
+  text-align: center;
+}
+
+.preview-workspace .preview-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse at 50% 40%,
+      color-mix(in oklch, white 8%, transparent),
+      transparent 52%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in oklch, black 12%, transparent),
+      color-mix(in oklch, black 48%, transparent)
+    );
+}
+
+.preview-workspace .preview-play-mark {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: 0 0 4px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in oklch, white 12%, transparent);
+  color: white;
+  backdrop-filter: blur(12px);
+}
+
+.preview-workspace .preview-empty-visual > span,
+.preview-workspace .preview-empty-visual > b,
+.preview-workspace .preview-empty-visual > small {
+  z-index: 1;
+  position: relative;
+}
+
+.preview-workspace .preview-empty-visual > span {
+  color: color-mix(in oklch, white 48%, transparent);
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.preview-workspace .preview-empty-visual > b {
+  margin: 0;
+  max-width: 26ch;
+  color: white;
+  font-family: var(--sans);
+  font-size: var(--text-body-lg);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  text-wrap: pretty;
+}
+
+.preview-workspace .preview-empty-visual > small {
+  margin: 0;
+  max-width: 34ch;
+  color: color-mix(in oklch, white 52%, transparent);
+  font-size: var(--text-caption);
+  line-height: 1.4;
+}
+
+.preview-workspace .preview-topline {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  left: 12px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: color-mix(in oklch, white 68%, transparent);
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 550;
+  letter-spacing: 0.03em;
+}
+
+.preview-workspace .preview-side-head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-bottom: 1px solid color-mix(in oklch, var(--separator) 48%, transparent);
+  background: color-mix(in oklch, var(--card) 62%, transparent);
+}
+
+.preview-workspace .preview-side-head > div {
+  display: grid;
+  gap: 1px;
+}
+
+.preview-workspace .preview-side-head b {
+  color: var(--foreground);
+  font-size: var(--text-body);
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  line-height: 1.25;
+}
+
+.preview-workspace .preview-side-head span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--label-tertiary);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.preview-workspace .preview-shot-list {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 0;
+  max-height: none;
+  padding: 4px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted-foreground) 28%, transparent) transparent;
+}
+
+.preview-workspace .ui-button.preview-shot {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  border: 0;
+  border-radius: 8px;
+  border-bottom: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: left;
+}
+
+.preview-workspace .ui-button.preview-shot:hover:not(:disabled) {
+  background: color-mix(in oklch, var(--card) 78%, transparent);
+}
+
+.preview-workspace .ui-button.preview-shot.selected-shot {
+  background: color-mix(in oklch, var(--card) 94%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--separator) 42%, transparent);
+}
+
+.preview-workspace .preview-thumb {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 7px;
+  background: color-mix(in oklch, var(--foreground) 80%, #222);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.preview-workspace .preview-shot > div:nth-child(2) {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.preview-workspace .preview-shot > div:nth-child(2) span {
+  color: var(--label-tertiary);
+  font-size: 11px;
+  font-weight: 550;
+  letter-spacing: 0.015em;
+  line-height: 1.2;
+}
+
+.preview-workspace .preview-shot > div:nth-child(2) b {
+  color: var(--foreground);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview-workspace .preview-shot > div:nth-child(2) small {
+  color: var(--label-secondary);
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.preview-workspace .preview-note {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 7px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 0;
+  border-top: 1px solid color-mix(in oklch, var(--separator) 48%, transparent);
+  border-radius: 0;
+  background: color-mix(in oklch, var(--card) 42%, transparent);
+  color: var(--label-secondary);
+}
+
+.preview-workspace .preview-note p {
+  margin: 0;
+  font-size: var(--text-caption);
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.preview-workspace .preview-disclaimer {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  color: var(--label-tertiary);
+  font-size: var(--text-caption);
+  line-height: 1.35;
+}
+
+.preview-workspace .video-prompt-editor {
+  margin: 0;
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--fill-secondary);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--separator) 48%, transparent);
+}
+
+.preview-workspace .video-prompt-editor > .ui-collapsible-trigger {
+  min-height: 36px;
+}
+
+.preview-workspace > .empty-panel {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+@media (max-width: 1100px) {
+  .preview-workspace .preview-layout {
+    grid-template-columns: minmax(0, 1.35fr) minmax(232px, 0.9fr);
+  }
+}
+
+@media (max-width: 780px) {
+  .preview-workspace .preview-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(200px, 40vh) minmax(220px, auto);
+    min-height: 0;
+    flex: 0 0 auto;
+  }
+
+  .preview-workspace .preview-stage {
+    min-height: min(48vw, 280px);
+  }
+
+  .preview-workspace .preview-shot-list {
+    max-height: min(36vh, 280px);
+  }
+
+  .preview-workspace .video-workspace-actions,
+  .preview-workspace .video-workspace-actions > * {
+    width: 100%;
+  }
+
+  .preview-workspace .video-workspace-actions .ui-select-field {
+    max-width: 100%;
+  }
+}

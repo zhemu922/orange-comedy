@@ -1,7 +1,7 @@
 "use client";
 import { api } from "@/components/client-api";
 import { useNotificationChannel } from "@/components/ui/notifications";
-import type { SkillDefinition } from "@/lib/skills";
+import type { SkillDefinition } from "@/lib/skill-definition";
 import type {
   CreativeSessionSummary,
   ProjectRecord,
@@ -39,6 +39,13 @@ function useWorkspaceState() {
   const refreshProviders = useCallback(async () => {
     const result = await api<{ providers: Providers }>("/api/health");
     setProviders(result.providers);
+    return result.providers;
+  }, []);
+  const refreshSkills = useCallback(async (signal?: AbortSignal) => {
+    const result = await api<{ skills: SkillDefinition[] }>("/api/skills", { signal });
+    if (signal?.aborted) return result.skills;
+    setSkills(result.skills);
+    return result.skills;
   }, []);
   useEffect(() => {
     const controller = new AbortController();
@@ -57,9 +64,6 @@ function useWorkspaceState() {
       ),
       api<{ providers: Providers }>("/api/health", options).then((result) => {
         if (!controller.signal.aborted) setProviders(result.providers);
-      }),
-      api<{ skills: SkillDefinition[] }>("/api/skills", options).then((result) => {
-        if (!controller.signal.aborted) setSkills(result.skills);
       }),
     ];
     void Promise.allSettled(requests).then((results) => {
@@ -86,6 +90,7 @@ function useWorkspaceState() {
     refreshProjects,
     refreshCreativeSessions,
     refreshProviders,
+    refreshSkills,
   };
 }
 const WorkspaceContext = createContext<ReturnType<typeof useWorkspaceState> | null>(null);

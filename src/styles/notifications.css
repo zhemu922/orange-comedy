@@ -22,9 +22,9 @@
   padding: 16px;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: var(--card, #fff);
-  color: var(--foreground, #242424);
-  box-shadow: 0 8px 30px rgb(0 0 0 / 12%);
+  background: var(--card, var(--card));
+  color: var(--foreground, var(--foreground));
+  box-shadow: var(--elevation-2);
   pointer-events: auto;
   touch-action: pan-y;
 }
@@ -48,13 +48,13 @@
 .global-notification-icon {
   flex-shrink: 0;
   margin-top: 1px;
-  color: #53769c;
+  color: var(--muted-foreground);
 }
 .global-notification-success .global-notification-icon {
-  color: #25834d;
+  color: var(--status-success);
 }
 .global-notification-error .global-notification-icon {
-  color: #c43c39;
+  color: var(--status-error);
 }
 .global-notification-close {
   flex-shrink: 0;
@@ -63,7 +63,7 @@
   margin: -3px -3px 0 0;
 }
 .global-notification:focus-visible {
-  outline: 2px solid #e69a32;
+  outline: 2px solid var(--ring);
   outline-offset: 3px;
 }
 .global-notification[data-swipe="move"] {

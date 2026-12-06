@@ -4,28 +4,23 @@ import { Collapsible, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-import { CreativeChatPanel } from "@/components/chat/project-chat-panel";
-import { CharacterImageWorkspace } from "@/components/projects/components/character-images";
+import { CreativeChatPanel } from "@/components/chat/creative-chat-panel";
+import {
+  ProjectImageWorkspace,
+  imageWorkspaceSections,
+  type ImageWorkspaceSection,
+  type ImageWorkspaceSectionItem,
+} from "@/components/projects/project-image-workspace";
 import {
   ProjectTextWorkspace,
   textWorkspaceSections,
   type TextWorkspaceSection,
   type TextWorkspaceSectionItem,
-} from "@/components/projects/components/project-text-workspace";
-import { ProjectWorkspaceHeader } from "@/components/projects/components/project-workspace-header";
-import { StoryboardWorkspace } from "@/components/projects/components/storyboard-workspace";
-import { PreviewWorkspace } from "@/components/projects/components/video-preview-workspace";
-import { WorkflowWorkspace } from "@/components/projects/components/workflow-trace";
-import {
-  ChevronRight,
-  Clapperboard,
-  Film,
-  ImagePlus,
-  MessageCircle,
-  ScrollText,
-  UserRound,
-  Workflow,
-} from "lucide-react";
+} from "@/components/projects/project-text-workspace";
+import { ProjectWorkspaceHeader } from "@/components/projects/project-workspace-header";
+import { PreviewWorkspace } from "@/components/projects/video-preview-workspace";
+import { WorkflowWorkspace } from "@/components/projects/workflow-trace";
+import { ChevronRight, Film, ImagePlus, MessageCircle, ScrollText, Workflow } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useWorkspaceActions } from "@/components/workspace/use-workspace-actions";
@@ -40,21 +35,40 @@ type ProjectContentTab = "text" | "image" | "video";
 export function ProjectWorkspace({
   projectId,
   sessionId,
+  initialAssistantOpen = false,
 }: {
   projectId: string;
   sessionId?: string;
+  initialAssistantOpen?: boolean;
 }) {
   const data = useProjectData(projectId, sessionId);
   if (data.loading || !data.bundle) return <WorkspaceLoading />;
-  return <ProjectWorkspaceContent data={data} sessionId={sessionId} />;
+  return <ProjectWorkspaceContent data={data} initialAssistantOpen={initialAssistantOpen} />;
 }
 
-function ProjectWorkspaceContent({ data, sessionId }: { data: ProjectData; sessionId?: string }) {
+function ProjectWorkspaceContent({
+  data,
+  initialAssistantOpen,
+}: {
+  data: ProjectData;
+  initialAssistantOpen: boolean;
+}) {
   const assets = useProjectAssets(data);
   const generation = useProjectGeneration(data);
-  const assistant = useProjectAssistant(data, assets, sessionId);
-  const { providers, skills } = useWorkspace();
+  const assistant = useProjectAssistant(data, assets, initialAssistantOpen);
+  const { providers, skills, refreshSkills, setError } = useWorkspace();
   const { openSettings, moveProjectToTrash } = useWorkspaceActions();
+
+  useEffect(() => {
+    if (skills.length > 0) return;
+    const controller = new AbortController();
+    void refreshSkills(controller.signal).catch((error) => {
+      if (!controller.signal.aborted) {
+        setError(error instanceof Error ? error.message : "Skill 列表加载失败");
+      }
+    });
+    return () => controller.abort();
+  }, [skills.length, refreshSkills, setError]);
 
   const {
     bundle,
@@ -102,19 +116,29 @@ function ProjectWorkspaceContent({ data, sessionId }: { data: ProjectData; sessi
     aiEditField,
     aiEditCandidate,
     setAIEditCandidate,
+    revisionModelId,
+    setRevisionModelId,
     openAIEdit,
     selectAIEditField,
     applyAIEditCandidate,
     sendProjectChat,
-    startProjectSession,
     openProjectAssistant,
   } = assistant;
   const [projectContentTab, setProjectContentTab] = useState<ProjectContentTab>("text");
+  const [storyboardRecoveryError, setStoryboardRecoveryError] = useState("");
+  const [storyboardRecoveryEpisodeNumber, setStoryboardRecoveryEpisodeNumber] = useState(1);
+  const [storyboardRecoveryRequestId, setStoryboardRecoveryRequestId] = useState(0);
+  const [storyboardFocusEpisodeNumber, setStoryboardFocusEpisodeNumber] = useState<number | null>(
+    null,
+  );
   const [textWorkspaceSection, setTextWorkspaceSection] = useState<TextWorkspaceSection>("story");
+  const [imageWorkspaceSection, setImageWorkspaceSection] =
+    useState<ImageWorkspaceSection>("characters");
   const [traceSectionOpen, setTraceSectionOpen] = useState(false);
   const projectContentScrollRef = useRef<HTMLDivElement>(null);
   const scriptSectionRef = useRef<HTMLDivElement>(null);
   const textWorkspaceDetailRef = useRef<HTMLDivElement>(null);
+  const imageWorkspaceDetailRef = useRef<HTMLDivElement>(null);
   const traceSectionRef = useRef<HTMLDivElement>(null);
   const activeEpisode = useMemo(
     () =>
@@ -127,14 +151,69 @@ function ProjectWorkspaceContent({ data, sessionId }: { data: ProjectData; sessi
         ...section,
         meta:
           section.id === "story"
-            ? `${bundle.episodes.length} 集`
-            : section.id === "characters"
-              ? `${bundle.characters.length} 位`
-              : section.id === "hooks"
-                ? "故事节奏"
-                : `${scriptCount} / ${bundle.episodes.length} 集`,
+            ? "整季设定"
+            : section.id === "outlines"
+              ? `${bundle.episodes.length} 集`
+              : section.id === "characters"
+                ? `${bundle.characters.length} 位`
+                : section.id === "hooks"
+                  ? "故事节奏"
+                  : `${scriptCount} / ${bundle.episodes.length} 集`,
       }))
     : [];
+  const imageSectionItems: ImageWorkspaceSectionItem[] = bundle
+    ? imageWorkspaceSections.map((section) => ({
+        ...section,
+        meta:
+          section.id === "characters"
+            ? `${bundle.characters.filter((character) => character.imagePath).length} / ${bundle.characters.length}`
+            : `${bundle.shots.filter((shot) => shot.imagePath).length} / ${bundle.shots.length}`,
+      }))
+    : [];
+  function getActiveProjectScroller() {
+    const host = projectContentScrollRef.current;
+    if (!host) return null;
+    const textActive = host.querySelector("#project-module-panel-text:not([hidden])");
+    if (textActive) {
+      const outlinesBody = host.querySelector<HTMLElement>(
+        "#text-section-panel-outlines:not([hidden]) .episode-outlines-body",
+      );
+      if (outlinesBody) return outlinesBody;
+      const characterBody = host.querySelector<HTMLElement>(
+        "#text-section-panel-characters:not([hidden]) .character-card-scroll",
+      );
+      if (characterBody) return characterBody;
+      const hooksBody = host.querySelector<HTMLElement>(
+        "#text-section-panel-hooks:not([hidden]) .hooks-detail-scroll",
+      );
+      if (hooksBody) return hooksBody;
+      const scriptBody = host.querySelector<HTMLElement>(
+        "#text-section-panel-script:not([hidden]) .script-textarea",
+      );
+      if (scriptBody) return scriptBody;
+      const textStage = host.querySelector<HTMLElement>(".text-workspace-stage");
+      if (textStage) return textStage;
+    }
+    const imageActive = host.querySelector("#project-module-panel-image:not([hidden])");
+    if (imageActive) {
+      const characterBody = host.querySelector<HTMLElement>(
+        "#image-section-panel-characters:not([hidden]) .image-detail-scroll",
+      );
+      if (characterBody) return characterBody;
+      const storyboardBody = host.querySelector<HTMLElement>(
+        "#image-section-panel-storyboard:not([hidden]) .image-detail-scroll",
+      );
+      if (storyboardBody) return storyboardBody;
+      const imageStage = host.querySelector<HTMLElement>(".image-workspace-stage");
+      if (imageStage) return imageStage;
+    }
+    return host.querySelector<HTMLElement>(".project-content-panel:not([hidden])");
+  }
+
+  function scrollActiveProjectContent(options?: ScrollToOptions) {
+    getActiveProjectScroller()?.scrollTo({ top: 0, left: 0, ...options });
+  }
+
   function openScriptForEpisode(episodeId: string) {
     setActiveEpisodeId(episodeId);
     setProjectContentTab("text");
@@ -152,21 +231,30 @@ function ProjectWorkspaceContent({ data, sessionId }: { data: ProjectData; sessi
     setProjectChatTarget(
       section === "story"
         ? "文本创作 · 故事大纲"
-        : section === "characters"
-          ? "文本创作 · 人物档案"
-          : section === "hooks"
-            ? "文本创作 · 钩子与伏笔"
-            : "文本创作 · 分集剧本",
+        : section === "outlines"
+          ? "文本创作 · 分集大纲"
+          : section === "characters"
+            ? "文本创作 · 人物档案"
+            : section === "hooks"
+              ? "文本创作 · 钩子与伏笔"
+              : "文本创作 · 分集剧本",
     );
-    window.requestAnimationFrame(() =>
-      projectContentScrollRef.current?.scrollTo({ top: 0, behavior: "smooth" }),
-    );
+    window.requestAnimationFrame(() => scrollActiveProjectContent({ behavior: "smooth" }));
   }
 
   function selectProjectContentTab(value: string) {
     const tab = value as ProjectContentTab;
     setProjectContentTab(tab);
     setProjectChatTarget(tab === "text" ? "文本创作" : tab === "image" ? "图片生成" : "视频生成");
+  }
+
+  function openImageSection(section: ImageWorkspaceSection) {
+    setProjectContentTab("image");
+    setImageWorkspaceSection(section);
+    setProjectChatTarget(
+      section === "characters" ? "图片生成 · 人物三视图" : "图片生成 · 分镜关键帧",
+    );
+    window.requestAnimationFrame(() => scrollActiveProjectContent({ behavior: "smooth" }));
   }
 
   function openExecutionDetails() {
@@ -178,8 +266,25 @@ function ProjectWorkspaceContent({ data, sessionId }: { data: ProjectData; sessi
       }
     });
   }
+  function openStoryboardAdjustment(episodeNumber: number) {
+    const error = latestJob?.error ?? "";
+    setStoryboardRecoveryError(error);
+    setProjectContentTab("image");
+    setImageWorkspaceSection("storyboard");
+    setStoryboardFocusEpisodeNumber(episodeNumber);
+    setProjectChatTarget("图片生成 · 分镜关键帧");
+    setStoryboardRecoveryEpisodeNumber(episodeNumber);
+    setStoryboardRecoveryRequestId((current) => current + 1);
+    window.requestAnimationFrame(() =>
+      window.requestAnimationFrame(() => {
+        document
+          .getElementById(`storyboard-episode-${episodeNumber}`)
+          ?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }),
+    );
+  }
   useEffect(() => {
-    projectContentScrollRef.current?.scrollTo({ top: 0, left: 0 });
+    scrollActiveProjectContent();
   }, [projectContentTab]);
   if (!bundle) return <WorkspaceLoading />;
   return (
@@ -187,7 +292,6 @@ function ProjectWorkspaceContent({ data, sessionId }: { data: ProjectData; sessi
       <ProjectWorkspaceHeader
         bundle={bundle}
         latestJob={latestJob}
-        activeJob={bundle.jobs.find((job) => job.id === activeJobId) || latestJob}
         activeJobId={activeJobId ?? ""}
         busy={busy}
         canResume={Boolean(latestFailedResumeStage)}
@@ -195,10 +299,11 @@ function ProjectWorkspaceContent({ data, sessionId }: { data: ProjectData; sessi
         canRetryMedia={Boolean(mediaRetry)}
         onRetryMedia={() => void retryFailedTask()}
         onReview={() => openTextSection(checkpoint?.section ?? "story")}
-        onStartDiscussion={() => void startProjectSession(bundle.id)}
+        onStartDiscussion={openProjectAssistant}
         onExport={() => void exportProject(openScriptForEpisode)}
         onRegenerate={() => void regenerate()}
         onResume={() => void resumeGeneration()}
+        onAdjustStoryboard={openStoryboardAdjustment}
         onMoveToTrash={() => void moveProjectToTrash(bundle.id)}
         onShowExecution={openExecutionDetails}
       />
@@ -212,40 +317,16 @@ function ProjectWorkspaceContent({ data, sessionId }: { data: ProjectData; sessi
             <div className="project-module-toolbar">
               <TabsList className="project-content-tabs" aria-label="创作模块">
                 <TabsTrigger value="text" id="project-module-tab-text">
-                  <span>
-                    <ScrollText size={15} />
-                    文本创作
-                  </span>
-                  <small>
-                    文本模型 {providers.text ? "已连接" : "未配置"}
-                    <i>故事 · 人物 · 剧本</i>
-                  </small>
+                  <ScrollText size={14} aria-hidden="true" />
+                  文本
                 </TabsTrigger>
                 <TabsTrigger value="image" id="project-module-tab-image">
-                  <span>
-                    <ImagePlus size={15} />
-                    图片生成
-                  </span>
-                  <small>
-                    图片模型 {providers.image ? "已连接" : "未配置"}
-                    <i>三视图 · 关键帧</i>
-                  </small>
+                  <ImagePlus size={14} aria-hidden="true" />
+                  图片
                 </TabsTrigger>
                 <TabsTrigger value="video" id="project-module-tab-video">
-                  <span>
-                    <Film size={15} />
-                    视频生成
-                  </span>
-                  <small>
-                    {providers.video ? "视频服务已连接" : "视频服务未配置"}
-                    <i>
-                      {bundle.shots.filter((shot) => shot.videoPath).length} / {bundle.shots.length}{" "}
-                      段已生成
-                      {providers.videoEngines.model || providers.videoEngines.comfyui
-                        ? ` · ${[providers.videoEngines.model ? "视频模型" : "", providers.videoEngines.comfyui ? "ComfyUI" : ""].filter(Boolean).join(" / ")}`
-                        : ""}
-                    </i>
-                  </small>
+                  <Film size={14} aria-hidden="true" />
+                  视频
                 </TabsTrigger>
               </TabsList>
               <Button
@@ -255,10 +336,10 @@ function ProjectWorkspaceContent({ data, sessionId }: { data: ProjectData; sessi
                 className="project-ai-toggle"
                 onClick={openProjectAssistant}
                 aria-haspopup="dialog"
-                aria-label="打开 AI 创作助手"
+                aria-label="打开项目对话"
               >
                 <MessageCircle size={15} />
-                <span>AI 助手</span>
+                <span>项目对话</span>
                 {projectChat.length > 0 && <small>{projectChat.length}</small>}
               </Button>
             </div>
@@ -308,57 +389,30 @@ function ProjectWorkspaceContent({ data, sessionId }: { data: ProjectData; sessi
                 className="project-content-panel project-content-section"
                 id="project-module-panel-image"
               >
-                <Collapsible className="project-content-subsection">
-                  <CollapsibleTrigger onClick={() => setProjectChatTarget("图片生成 · 人物三视图")}>
-                    <span>
-                      <UserRound size={14} />
-                      人物三视图
-                    </span>
-                    <small>
-                      {bundle.characters.filter((character) => character.imagePath).length} /{" "}
-                      {bundle.characters.length} 位已生成
-                    </small>
-                    <ChevronRight size={13} />
-                  </CollapsibleTrigger>
-                  <CharacterImageWorkspace
-                    characters={bundle.characters}
-                    onGenerate={generateImage}
-                    onSave={saveCharacter}
-                    onLoadRevisions={(id) => loadRevisions("character", id)}
-                    onRestoreRevision={restoreRevision}
-                    busy={busy}
-                    taskActive={Boolean(activeJobId)}
-                    imageConnected={providers.image}
-                    onConfigure={() => openSettings("image")}
-                    onStartAIEdit={openAIEdit}
-                  />
-                </Collapsible>
-                <Collapsible className="project-content-subsection">
-                  <CollapsibleTrigger onClick={() => setProjectChatTarget("图片生成 · 分镜关键帧")}>
-                    <span>
-                      <Clapperboard size={14} />
-                      分镜关键帧
-                    </span>
-                    <small>
-                      {bundle.shots.filter((shot) => shot.imagePath).length} / {bundle.shots.length}{" "}
-                      张已生成
-                    </small>
-                    <ChevronRight size={13} />
-                  </CollapsibleTrigger>
-                  <StoryboardWorkspace
-                    bundle={bundle}
-                    onGenerateImage={generateImage}
-                    onSave={saveShot}
-                    onRevise={reviseShot}
-                    onLoadRevisions={(id) => loadRevisions("shot", id)}
-                    onRestoreRevision={restoreRevision}
-                    busy={busy}
-                    taskActive={Boolean(activeJobId)}
-                    imageConnected={providers.image}
-                    onConfigure={() => openSettings("image")}
-                    onStartAIEdit={openAIEdit}
-                  />
-                </Collapsible>
+                <ProjectImageWorkspace
+                  bundle={bundle}
+                  section={imageWorkspaceSection}
+                  sectionItems={imageSectionItems}
+                  focusEpisodeNumber={storyboardFocusEpisodeNumber}
+                  recoveryError={storyboardRecoveryError}
+                  recoveryEpisodeNumber={storyboardRecoveryEpisodeNumber}
+                  recoveryRequestId={storyboardRecoveryRequestId}
+                  canContinue={Boolean(latestFailedResumeStage) && !activeJobId && !busy}
+                  busy={busy}
+                  taskActive={Boolean(activeJobId)}
+                  imageConnected={providers.image}
+                  detailRef={imageWorkspaceDetailRef}
+                  onSectionChange={openImageSection}
+                  onContinue={() => void resumeGeneration()}
+                  onGenerateImage={generateImage}
+                  onSaveCharacter={saveCharacter}
+                  onSaveShot={saveShot}
+                  onReviseShot={reviseShot}
+                  onLoadRevisions={loadRevisions}
+                  onRestoreRevision={restoreRevision}
+                  onConfigure={() => openSettings("image")}
+                  onStartAIEdit={openAIEdit}
+                />
               </TabsContent>
               <TabsContent
                 forceMount
@@ -441,6 +495,8 @@ function ProjectWorkspaceContent({ data, sessionId }: { data: ProjectData; sessi
                   setAIEditCandidate(null);
                   setProjectProcessSteps([]);
                 }}
+                revisionModelId={revisionModelId}
+                onRevisionModelChange={(id) => setRevisionModelId(id)}
               />
             </DialogContent>
           </Dialog>

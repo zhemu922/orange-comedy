@@ -6,8 +6,8 @@ import {
 } from "@/lib/creative-tools";
 import { appendProjectChatMessage, getProject, listProjectChatMessages } from "@/lib/database";
 import { recordErrorLog } from "@/lib/error-logs";
-import { getModelProfile } from "@/lib/model-settings";
-import { getCreativeSkill } from "@/lib/skills";
+import { getModelProfile, getVendorModelProfile } from "@/lib/model-settings";
+import { resolveMatchedSkill } from "@/lib/skills";
 import { createEventStream } from "@/lib/sse";
 import "server-only";
 
@@ -21,14 +21,50 @@ type ProcessStep = {
   toolName?: string;
 };
 
-function skillFor(kind: AssetKind, field: string) {
-  if (kind === "storyBible") return getCreativeSkill("story-architecture");
+function skillFor(
+  kind: AssetKind,
+  field: string,
+  context: { episodeCount?: number; text?: string },
+) {
+  if (kind === "storyBible")
+    return resolveMatchedSkill({
+      stageId: "story-architecture",
+      purpose: "field-revision",
+      field: "storyBible",
+      episodeCount: context.episodeCount,
+      text: context.text,
+    });
   if (kind === "episode")
     return field === "script"
-      ? getCreativeSkill("screenwriting")
-      : getCreativeSkill("story-architecture");
-  if (kind === "character") return getCreativeSkill("character-design");
-  return getCreativeSkill("storyboard");
+      ? resolveMatchedSkill({
+          stageId: "screenwriting",
+          purpose: "field-revision",
+          field: "script",
+          episodeCount: context.episodeCount,
+          text: context.text,
+        })
+      : resolveMatchedSkill({
+          stageId: "story-architecture",
+          purpose: "field-revision",
+          field,
+          episodeCount: context.episodeCount,
+          text: context.text,
+        });
+  if (kind === "character")
+    return resolveMatchedSkill({
+      stageId: "character-design",
+      purpose: "field-revision",
+      field: "character",
+      episodeCount: context.episodeCount,
+      text: context.text,
+    });
+  return resolveMatchedSkill({
+    stageId: "storyboard",
+    purpose: "field-revision",
+    field,
+    episodeCount: context.episodeCount,
+    text: context.text,
+  });
 }
 
 export async function createFieldRevision(id: string, body: FieldRevisionInput) {
@@ -50,7 +86,10 @@ export async function createFieldRevision(id: string, body: FieldRevisionInput) 
     return Response.json({ error: "所选内容已不存在或不属于当前项目。" }, { status: 404 });
   }
   const target = `${kind}:${assetId}:${field}`;
-  const model = getModelProfile("text");
+  const model =
+    body.vendorId && body.modelId
+      ? getVendorModelProfile(body.vendorId, body.modelId, "text")
+      : getModelProfile("text");
   if (!model?.apiKey || !model.model) {
     appendProjectChatMessage(id, { role: "user", text: instruction, metadata: { target } });
     appendProjectChatMessage(id, {
@@ -88,7 +127,10 @@ export async function createFieldRevision(id: string, body: FieldRevisionInput) 
   }
   if (!retryingFailedTurn)
     appendProjectChatMessage(id, { role: "user", text: instruction, metadata: { target } });
-  const skill = skillFor(kind, field);
+  const skill = skillFor(kind, field, {
+    episodeCount: project.episodeCount,
+    text: instruction,
+  });
   const relatedEpisode = shot
     ? project.episodes.find((item) => item.id === shot.episodeId)
     : undefined;
@@ -207,17 +249,17 @@ export async function createFieldRevision(id: string, body: FieldRevisionInput) 
       });
       step({
         id: "skill-load",
-        title: "加载对应创作 Skill",
-        detail: "正在读取当前字段对应的创作规范。",
+        title: "按上下文匹配 Skill",
+        detail: "正在根据字段与指令匹配创作规范。",
         status: "running",
-        toolName: "skills.getCreativeSkill",
+        toolName: "skills.resolveMatchedSkill",
       });
       step({
         id: "skill-load",
-        title: "加载对应创作 Skill",
-        detail: `本次实际使用：${skill.name} · ${skill.agent}${skill.source === "custom" ? "（自定义版本）" : "（内置版本）"}。`,
+        title: "按上下文匹配 Skill",
+        detail: `${skill.description}${skill.matchedSkillIds?.length ? `（${skill.matchedSkillIds.join(" + ")}）` : ""}`,
         status: "completed",
-        toolName: "skills.getCreativeSkill",
+        toolName: "skills.resolveMatchedSkill",
       });
       const durationField = kind === "shot" && field === "duration";
       const scriptField = kind === "episode" && field === "script";

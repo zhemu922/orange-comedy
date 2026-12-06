@@ -2,6 +2,9 @@ import type { CreativeResearchData, ProjectRecord } from "@/lib/types";
 
 export type { CreativeResearchData, CreativeResearchItem } from "@/lib/types";
 
+/** Chat composer model modality — text discussion, image, or video generation context. */
+export type ChatModelKind = "text" | "image" | "video";
+
 export type CreationPlan = Pick<
   ProjectRecord,
   | "title"

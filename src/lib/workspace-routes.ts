@@ -21,6 +21,7 @@ export interface WorkspaceRoute {
 }
 
 export const workspacePaths = {
+  home: "/",
   sessions: "/sessions",
   projects: "/projects",
   skills: "/skills",
@@ -29,6 +30,7 @@ export const workspacePaths = {
   vendor: (id: string) => `/settings/models/vendors?vendor=${encodeURIComponent(id)}`,
   session: (id: string) => `/sessions/${encodeURIComponent(id)}`,
   project: (id: string) => `/projects/${encodeURIComponent(id)}`,
+  projectChat: (projectId: string) => `/projects/${encodeURIComponent(projectId)}?assistant=open`,
   discussion: (projectId: string, sessionId: string) =>
     `/projects/${encodeURIComponent(projectId)}/discussions/${encodeURIComponent(sessionId)}`,
   models: (tab: SettingsTab, role: ModelRole = "text") => {

@@ -1,32 +1,21 @@
-/* Project view uses fixed panes; the chat and asset pane own their scroll. */
-.content-scroll-project {
+/* Project panes + Apple segmented chrome. */
+
+/* Document modules grow with content so .content-scroll can page-scroll. */
+.workspace-main > .module-view:not(.module-view-hidden) {
   display: flex;
-  min-height: 0;
-  flex: 1 1 auto;
+  min-width: 0;
+  flex: 0 0 auto;
   flex-direction: column;
+  overflow: visible;
+}
+
+/* Project / creation panes fill the viewport and own nested scrolling. */
+.content-scroll-project > .workspace-main > .module-view:not(.module-view-hidden),
+.content-scroll-creation > .workspace-main > .module-view:not(.module-view-hidden),
+.content-scroll-skills > .workspace-main > .module-view:not(.module-view-hidden) {
+  min-height: 0;
+  flex: 1 1 auto;
   overflow: hidden;
-  overscroll-behavior: none;
-}
-.content-scroll-project > .module-view:not(.module-view-hidden) {
-  display: flex;
-  min-height: 0;
-  flex: 1 1 auto;
-  flex-direction: column;
-  overflow: hidden;
-}
-.content-scroll-project > .studio-footer {
-  display: none;
-}
-.project-workspace-shell {
-  width: 100%;
-  min-height: 0;
-  height: 100%;
-  flex: 1 1 auto;
-}
-.project-dual-workspace {
-  min-height: 0;
-  height: auto;
-  flex: 1 1 auto;
 }
 .project-content-module,
 .project-content-scroll,
@@ -39,23 +28,21 @@
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
 }
-.project-content-scroll {
-  padding-bottom: 18px;
-}
-.project-content-module {
-  display: flex;
-  flex-direction: column;
-}
+
 .project-content-tabs {
   position: relative;
   z-index: 3;
-  display: flex;
-  flex: 0 1 auto;
-  gap: 8px;
+  display: inline-flex;
+  width: auto;
+  min-width: 0;
+  flex: 0 0 auto;
+  gap: 2px;
   overflow-x: auto;
-  padding: 0;
+  padding: 3px;
   border: 0;
-  background: transparent;
+  border-radius: 9px;
+  background: var(--fill-secondary);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--separator) 65%, transparent);
   scrollbar-width: none;
 }
 .project-content-tabs::-webkit-scrollbar {
@@ -63,13 +50,20 @@
 }
 .project-content-tabs > button {
   position: relative;
-  display: grid;
+  display: inline-flex;
   min-width: 0;
-  min-height: 58px;
-  flex: 1 1 0;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: center;
+  min-height: 28px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
   gap: 6px;
+  padding: 5px 14px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 550;
 }
 .project-content-tabs > button::after {
   display: none;
@@ -78,91 +72,120 @@
   z-index: 1;
 }
 .project-content-tabs > button > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  display: contents;
 }
 .project-content-tabs > button > small {
-  display: flex;
-  min-width: 0;
-  align-items: baseline;
-  gap: 7px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.project-content-tabs > button > small i {
-  overflow: hidden;
-  margin-left: auto;
-  text-overflow: ellipsis;
-}
-.project-content-module > .project-content-scroll {
-  height: auto;
-  min-height: 0;
-  flex: 1 1 0;
-}
-.project-tabs-root > .project-content-scroll {
-  height: auto;
-  min-height: 0;
-  flex: 1 1 0;
-}
-.text-workspace-tabs {
-  display: flex;
-  min-height: 100%;
-  flex-direction: column;
-}
-.text-workspace-tabs > .text-workspace-stage {
-  flex: 1 1 auto;
-}
-.project-content-panel[hidden] {
   display: none;
 }
+
+.project-content-module > .project-content-scroll,
+.project-tabs-root > .project-content-scroll {
+  display: flex;
+  height: auto;
+  min-height: 0;
+  flex: 1 1 0;
+  flex-direction: column;
+  overflow: hidden;
+}
+/* Module panels pin chrome; nested stages own scroll where needed. */
 .project-content-panel.project-content-section {
-  min-height: 100%;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 0;
+  flex-direction: column;
   border: 0;
+  overflow: hidden;
+}
+/* Video fills the panel; shot list scrolls. Soft overflow if prompt editor expands. */
+#project-module-panel-video {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted-foreground) 28%, transparent) transparent;
+}
+#project-module-panel-video > .preview-workspace {
+  min-height: 0;
+  flex: 1 1 auto;
+}
+#project-module-panel-video .preview-shot-list {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.text-workspace-tabs,
+.image-workspace-tabs {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 0;
+  flex-direction: column;
+}
+.text-workspace-tabs > .text-workspace-stage,
+.image-workspace-tabs > .image-workspace-stage {
+  min-height: 0;
+  flex: 1 1 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted-foreground) 28%, transparent) transparent;
+}
+/* Image roster panes pin chrome; detail scroll owns the vertical axis. */
+#project-module-panel-image:has(.image-workspace-pane:not([hidden]) > .character-image-workspace),
+#project-module-panel-image:has(.image-workspace-pane:not([hidden]) > .storyboard-workspace) {
+  overflow: hidden;
+}
+.image-workspace-tabs
+  > .image-workspace-stage:has(
+    > .image-workspace-pane:not([hidden]) > .character-image-workspace,
+    > .image-workspace-pane:not([hidden]) > .storyboard-workspace
+  ) {
+  overflow: hidden;
+}
+.project-content-panel[hidden],
+.project-content-panel[data-state="inactive"] {
+  display: none;
 }
 .project-content-panel > .project-content-subsection:first-child {
   border-top: 0;
 }
+
 @media (max-width: 780px) {
   .project-content-tabs {
-    gap: 6px;
+    max-width: 100%;
   }
   .project-content-tabs > button {
-    min-width: 180px;
-    flex: 0 0 180px;
+    flex: 1 1 0;
   }
-}
-@media (max-width: 780px) {
-  .project-workspace-shell {
-    overflow: hidden;
-  }
-  .project-dual-workspace {
-    display: grid;
-    min-height: 0;
-    height: auto;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(220px, 40%) minmax(0, 1fr);
-    flex: 1 1 auto;
-  }
-  .project-dual-workspace > .creative-command-center {
-    width: 100%;
-    height: auto;
-    min-height: 0;
-    border-right: 0;
-    border-bottom: 1px solid #ececec;
-  }
-  .project-content-module {
-    height: auto;
-    min-height: 0;
+  .content-scroll-project {
+    padding: 0;
   }
 }
 
-/* In long content panes, keep one scrollbar for the pane rather than nested lists. */
+.preview-shot-list,
+.trace-event-list {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted-foreground) 30%, transparent) transparent;
+}
+.preview-shot-list::-webkit-scrollbar,
+.trace-event-list::-webkit-scrollbar {
+  width: 8px;
+}
+.preview-shot-list::-webkit-scrollbar-thumb,
+.trace-event-list::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--muted-foreground) 34%, transparent);
+  background-clip: padding-box;
+}
+
 .project-content-section .preview-shot-list {
   max-height: none;
   overflow: visible;
 }
-/* Model forms use the workspace scroller; the catalog keeps its own list pane. */
+
 .content-scroll-models {
   max-width: none;
   min-height: 0;
@@ -176,14 +199,12 @@
   flex-direction: column;
   overflow: hidden;
 }
-.content-scroll-models:has(.model-catalog-page) > .module-view {
+.content-scroll-models:has(.model-catalog-page) > .workspace-main,
+.content-scroll-models:has(.model-catalog-page) > .workspace-main > .module-view {
   display: flex;
   min-height: 0;
   flex: 1 1 0;
   flex-direction: column;
-}
-.content-scroll-models > .studio-footer {
-  display: none;
 }
 .content-scroll-models .vendor-list,
 .content-scroll-models .vendor-model-list,
@@ -193,23 +214,11 @@
   overflow: visible;
 }
 
-/* Keep long activity .ui-collapsible-root inside their parent pane instead of clipping them. */
 .project-dual-workspace .chat-process-panel,
 .project-content-section .trace-event-list {
   max-height: none;
   overflow: visible;
   scrollbar-width: auto;
-}
-.project-dual-workspace .chat-process-panel {
-  margin-top: 7px;
-  padding: 8px 10px;
-}
-.project-dual-workspace .chat-process-heading {
-  align-items: center;
-  min-height: 21px;
-}
-.project-dual-workspace .chat-process-step {
-  align-items: start;
 }
 .project-content-section .trace-event-list {
   padding: 6px 12px 10px;
@@ -218,36 +227,4 @@
 .project-dual-workspace .chat-process-copy {
   min-width: 0;
   overflow-wrap: anywhere;
-}
-.chat-process-panel > .chat-process-heading {
-  display: flex;
-  min-height: 24px;
-  align-items: center;
-  margin: 0;
-  cursor: pointer;
-  list-style: none;
-}
-.chat-process-panel > .chat-process-heading::-webkit-details-marker {
-  display: none;
-}
-.chat-process-panel > .chat-process-heading > svg {
-  flex: 0 0 auto;
-  color: #979797;
-  transition: transform 0.16s ease;
-}
-.chat-process-panel[data-state="open"] > .chat-process-heading {
-  margin-bottom: 7px;
-}
-.chat-process-panel[data-state="open"] > .chat-process-heading > svg {
-  transform: rotate(90deg);
-}
-
-/* Keep the fixed project frame inside the viewport with a visible bottom edge. */
-.content-scroll-project {
-  padding-bottom: 18px;
-}
-@media (max-width: 780px) {
-  .content-scroll-project {
-    padding: 10px 10px 12px;
-  }
 }

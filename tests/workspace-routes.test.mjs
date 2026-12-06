@@ -114,13 +114,20 @@ test("a cancelled navigation cannot return data even if a request ignores abort"
   await assert.rejects(load, { name: "AbortError" });
 });
 
-test("created sessions resolve directly to their project discussion", async () => {
+test("legacy project sessions open the shared project dialogue", async () => {
   const data = await loadWorkspaceRoute(
     resolveWorkspaceRoute("/sessions/session-a"),
-    async () => ({ session: { id: "session-a", projectId: "project-a", status: "created" } }),
+    async () => ({
+      session: {
+        id: "session-a",
+        projectId: "project-a",
+        status: "created",
+        conversationType: "project",
+      },
+    }),
     new AbortController().signal,
   );
-  assert.equal(data.redirectTo, "/projects/project-a/discussions/session-a");
+  assert.equal(data.redirectTo, "/projects/project-a?assistant=open");
   assert.equal(data.project, undefined);
 });
 

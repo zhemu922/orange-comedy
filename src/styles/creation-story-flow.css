@@ -1,6 +1,7 @@
 /* Conversational story flow: keep the evolving brief and next actions attached to the AI turn that produced them. */
 .creation-chat-primary .creative-chat-message {
   max-width: min(92%, 1040px);
+  gap: var(--space-3);
 }
 .creation-chat-primary .creative-chat-message.user {
   max-width: min(82%, 860px);
@@ -11,18 +12,18 @@
 .creation-chat-primary .creation-plan-card {
   margin: 11px 0 2px;
   padding: 15px 17px;
-  border-color: #e5e5e5;
+  border-color: var(--border);
   border-radius: 12px;
-  background: linear-gradient(135deg, #fcfcfc, #f9f9f9);
+  background: linear-gradient(135deg, var(--muted), var(--muted));
 }
 .creation-chat-primary .creation-plan-heading {
-  color: #696969;
+  color: var(--muted-foreground);
 }
 .creation-chat-primary .creation-plan-heading small {
-  color: #959595;
+  color: var(--muted-foreground);
 }
 .creation-chat-primary .creation-plan-card h3 {
-  color: #404040;
+  color: var(--foreground);
 }
 .creation-chat-primary .creative-chat-content .creation-plan-card > p {
   margin: 0;
@@ -30,26 +31,26 @@
   border: 0;
   border-radius: 0;
   background: transparent;
-  color: #6f6f6f;
-  font-size: 11px;
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
   line-height: 1.75;
 }
 .creation-chat-primary .creation-plan-tags span {
-  background: #f1f1f1;
-  color: #6b6b6b;
+  background: var(--muted);
+  color: var(--muted-foreground);
 }
 .creation-chat-primary .creation-plan-details {
-  border-top-color: #eaeaea;
+  border-top-color: var(--border);
 }
 .creation-chat-primary .creation-plan-details p {
   padding: 0;
   border: 0;
   background: transparent;
-  color: #787878;
-  font-size: 10px;
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
 }
 .creation-chat-primary .creation-plan-details b {
-  color: #616161;
+  color: var(--muted-foreground);
 }
 .creative-chat-suggestions {
   display: flex;
@@ -63,11 +64,11 @@
   align-items: center;
   gap: 7px;
   padding: 6px 10px;
-  border: 1px solid #e6e6e6;
+  border: 1px solid var(--border);
   border-radius: 999px;
-  background: #fff;
-  color: #696969;
-  font: 10px/1.3 var(--sans);
+  background: var(--card);
+  color: var(--muted-foreground);
+  font: 12px/1.3 var(--sans);
   cursor: pointer;
   transition:
     border-color 0.16s ease,
@@ -76,19 +77,19 @@
 }
 .creative-chat-suggestions button:hover:not(:disabled) {
   transform: translateY(-1px);
-  border-color: #bababa;
-  background: #f8f8f8;
-  color: #585858;
+  border-color: var(--muted-foreground);
+  background: var(--muted);
+  color: var(--muted-foreground);
 }
 .creative-chat-suggestions button.is-primary {
-  border-color: #7b7b7b;
-  background: #7b7b7b;
-  color: #fff;
+  border-color: var(--muted-foreground);
+  background: var(--muted-foreground);
+  color: var(--card);
 }
 .creative-chat-suggestions button.is-primary:hover:not(:disabled) {
-  border-color: #686868;
-  background: #686868;
-  color: #fff;
+  border-color: var(--muted-foreground);
+  background: var(--muted-foreground);
+  color: var(--card);
 }
 .creative-chat-suggestions button:disabled {
   opacity: 0.55;
@@ -96,6 +97,7 @@
 }
 .creative-chat-input-wrap {
   display: flex;
+  width: 100%;
   min-width: 0;
   flex: 1;
   flex-direction: column;
@@ -103,8 +105,8 @@
 }
 .creative-chat-shortcut {
   align-self: flex-end;
-  color: #a3a3a3;
-  font-size: 8px;
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
 }
 .creation-chat-primary .creative-chat-shortcut {
   padding-right: 3px;
@@ -129,6 +131,6 @@
   .creative-chat-suggestions button {
     min-height: 30px;
     padding: 6px 9px;
-    font-size: 9px;
+    font-size: var(--text-caption);
   }
 }

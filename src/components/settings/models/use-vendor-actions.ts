@@ -2,7 +2,10 @@ import type { ModelAssignments, ModelVendor } from "@/lib/types";
 import { workspacePaths } from "@/lib/workspace-routes";
 import { blankVendor, request, VendorDraft, vendorDraftFrom } from "./model-settings-config";
 import type { ModelSettingsState } from "./use-model-settings-state";
-export function useVendorActions(state: ModelSettingsState) {
+export function useVendorActions(
+  state: ModelSettingsState,
+  syncVendorCatalog: (vendorId: string, vendor?: ModelVendor) => Promise<boolean>,
+) {
   const {
     setDraft,
     setError,
@@ -98,9 +101,14 @@ export function useVendorActions(state: ModelSettingsState) {
         assignments: result.assignments,
       }));
       setDraft(vendorDraftFrom(result.vendor));
-      await refreshProviders();
       if (draft.id !== result.vendor.id) router.replace(workspacePaths.vendor(result.vendor.id));
-      setMessage("厂商连接已保存。可读取模型列表，然后在创作配置中选择模型。");
+      const catalogSynced = await syncVendorCatalog(result.vendor.id, result.vendor);
+      try {
+        await refreshProviders();
+      } catch {
+        setError("厂商连接已保存，但项目状态暂时未能刷新。重新进入项目后会再次检查。");
+      }
+      if (catalogSynced) setMessage("厂商连接已保存，模型目录已自动同步，可以直接配置创作用途。");
     } catch (e) {
       setError(e instanceof Error ? e.message : "保存厂商连接失败");
     } finally {

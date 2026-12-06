@@ -1,94 +1,152 @@
-/* Real activity received from the chat route, not decorative/fake tool calls. */
+/* Inline tool/process activity — typography hierarchy, not cards. */
 .chat-process-panel {
   flex: 0 0 auto;
-  max-height: 150px;
+  max-height: 220px;
   overflow: auto;
-  margin-top: 8px;
-  padding: 9px 11px 10px;
-  border: 1px solid #ededed;
-  border-radius: 9px;
-  background: #fafafa;
+  margin-top: var(--space-2);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   scrollbar-width: thin;
 }
+
 .chat-process-heading {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 7px;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  color: var(--foreground);
+  cursor: pointer;
+  list-style: none;
 }
-.chat-process-heading > span {
+
+.chat-process-heading::-webkit-details-marker {
+  display: none;
+}
+
+.chat-process-heading-label {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  color: #5b5b5b;
-  font-size: 10px;
+  gap: 6px;
+  color: var(--foreground);
+  font-size: var(--text-body);
   font-weight: 650;
 }
+
 .chat-process-heading > small {
-  color: #979797;
-  font:
-    8px "DM Mono",
-    monospace;
-  letter-spacing: 0.3px;
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
+  font-weight: 450;
 }
+
+.chat-process-heading > svg {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--muted-foreground);
+  transition: transform 0.16s ease;
+}
+
+.chat-process-panel[data-state="open"] > .chat-process-heading > svg {
+  transform: rotate(90deg);
+}
+
 .chat-process-steps {
-  display: grid;
-  gap: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  padding-left: 2px;
 }
+
 .chat-process-step {
   display: grid;
-  grid-template-columns: 17px minmax(0, 1fr) auto;
+  grid-template-columns: 16px minmax(0, 1fr);
   align-items: start;
   gap: 8px;
   min-width: 0;
 }
+
 .chat-process-icon {
   display: grid;
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
   place-items: center;
-  color: #939393;
+  color: var(--muted-foreground);
+  background: transparent;
 }
-.chat-process-step.is-completed .chat-process-icon {
-  color: #777777;
-}
-.chat-process-step.is-running .chat-process-icon {
-  color: #6d6d6d;
-}
-.chat-process-step.is-failed .chat-process-icon {
-  color: #c75e61;
-}
+
 .chat-process-copy {
   min-width: 0;
 }
-.chat-process-copy b {
-  display: block;
-  color: #525252;
-  font-size: 9px;
-  font-weight: 650;
+
+.chat-process-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
 }
-.chat-process-copy p {
-  margin: 2px 0 0;
+
+.chat-process-title-row b {
+  color: var(--foreground);
+  font-size: var(--text-body);
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.chat-process-kind {
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
+  font-weight: 450;
+}
+
+.chat-process-detail,
+.creative-chat-message .chat-process-detail,
+.creation-chat-primary .creative-chat-message .chat-process-detail {
+  margin: 3px 0 0;
   padding: 0;
+  border: 0;
   border-radius: 0;
   background: transparent;
-  color: #898989;
-  font-size: 8px;
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
   line-height: 1.5;
+  white-space: normal;
   overflow-wrap: anywhere;
 }
-.chat-process-step code {
-  max-width: 220px;
-  overflow: hidden;
-  padding: 3px 6px;
-  border: 1px solid #eaeaea;
-  border-radius: 5px;
-  background: #fff;
-  color: #7f7f7f;
-  font:
-    7px "DM Mono",
-    monospace;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+
+.chat-process-status,
+.creative-chat-message .chat-process-status,
+.creation-chat-primary .creative-chat-message .chat-process-status {
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
+  line-height: 1.4;
+  white-space: normal;
+}
+
+.chat-process-status strong {
+  margin-right: 6px;
+  color: var(--foreground);
+  font-weight: 650;
+}
+
+.chat-process-waiting,
+.creative-chat-message .chat-process-waiting,
+.creation-chat-primary .creative-chat-message .chat-process-waiting {
+  margin: 0;
+  padding: 0 0 0 24px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
+  line-height: 1.45;
+  white-space: normal;
 }

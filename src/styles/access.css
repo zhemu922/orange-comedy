@@ -1,93 +1,112 @@
-/* Single-workspace access gate */
+/* Access gate — quiet paper sheet on grouped canvas. */
+
 .access-login-page {
   min-height: 100vh;
   display: grid;
   place-items: center;
-  padding: 32px 20px;
-  background: radial-gradient(ellipse at 50% 0%, #f2f2f2 0, #f8f8f8 58%);
+  padding: 40px 20px;
+  background: var(--canvas);
 }
+
 .access-login-card {
-  width: min(100%, 440px);
-  padding: 36px;
-  border: 1px solid #e8e8e8;
-  border-radius: 24px;
-  background: #fff;
-  box-shadow: 0 24px 70px rgb(50 50 50 / /9%);
+  width: min(100%, 400px);
+  padding: 40px 36px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: var(--elevation-2);
 }
+
 .access-login-icon {
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   display: grid;
   place-items: center;
-  margin-bottom: 24px;
-  border-radius: 15px;
-  color: #6d6d6d;
-  background: #f1f1f1;
+  margin-bottom: 22px;
+  border-radius: 12px;
+  color: var(--primary-foreground);
+  background: var(--primary);
 }
+
 .access-login-card .eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  color: #797979;
-  font-size: 11px;
-  letter-spacing: 0.14em;
+  gap: 6px;
+  color: var(--label-tertiary);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
+
 .access-login-card h1 {
-  margin: 12px 0 8px;
-  color: #282828;
-  font-size: 26px;
-  letter-spacing: -0.03em;
+  margin: 10px 0 8px;
+  color: var(--foreground);
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
 }
+
 .access-login-card > p {
-  margin: 0 0 26px;
-  color: #7f7f7f;
-  font-size: 14px;
-  line-height: 1.7;
+  margin: 0 0 28px;
+  color: var(--label-secondary);
+  font-size: 15px;
+  line-height: 1.5;
 }
+
 .access-login-card form {
   display: grid;
-  gap: 11px;
+  gap: 10px;
 }
+
 .access-login-card form label {
-  color: #424242;
+  color: var(--foreground);
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
 }
+
 .access-login-card form button {
-  min-height: 48px;
-  margin-top: 7px;
+  min-height: 44px;
+  margin-top: 8px;
+  border-radius: 980px;
+  font-weight: 600;
 }
+
 .access-login-card form button:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
 }
+
 .access-login-error {
-  padding: 11px 13px;
-  border: 1px solid #f1d3d0;
-  border-radius: 11px;
-  color: #a54c42;
-  background: #fff8f7;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 10px;
+  color: var(--destructive);
+  background: color-mix(in oklch, var(--destructive) 10%, var(--card));
   font-size: 13px;
-  line-height: 1.6;
+  line-height: 1.5;
 }
+
 .access-login-setup {
   display: grid;
-  gap: 10px;
+  gap: 8px;
   padding: 14px;
   border-radius: 12px;
-  background: #f7f7f7;
+  background: var(--fill-secondary);
 }
+
 .access-login-setup code {
   overflow-wrap: anywhere;
-  color: #464646;
+  color: var(--foreground);
   font-size: 12px;
 }
+
 .access-login-setup span {
-  color: #868686;
+  color: var(--label-secondary);
   font-size: 12px;
-  line-height: 1.6;
+  line-height: 1.5;
 }
+
 @media (max-width: 520px) {
   .access-login-card {
-    padding: 26px 22px;
+    padding: 28px 22px;
   }
 }

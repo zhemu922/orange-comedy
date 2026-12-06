@@ -3,7 +3,19 @@ import "server-only";
 import { callAgent } from "@/lib/agents";
 import { setJobProgress } from "@/lib/database";
 import { getModelProfile } from "@/lib/model-settings";
-import { getCreativeSkill } from "@/lib/skills";
+import { getCreativeSkill, resolveMatchedSkill, type SkillDefinition } from "@/lib/skills";
+import type { SkillMatchContext } from "@/lib/skill-match";
+import type { CreativeSkillId } from "@/lib/skill-catalog";
+
+function matchDetail(skill: SkillDefinition): string {
+  if (skill.matchedSkillIds?.length) {
+    const reasons = (skill.matchReasons ?? [])
+      .map((item) => `${item.skillId}: ${item.reason}`)
+      .join("；");
+    return `已按上下文匹配 Skill：${skill.matchedSkillIds.join(" + ")}${reasons ? `。${reasons}` : ""}`;
+  }
+  return "已加载本地 Skill 指令；输入内容按当前项目生成。";
+}
 
 export async function executeSkill<T>(
   jobId: string,
@@ -13,7 +25,7 @@ export async function executeSkill<T>(
   instruction: string,
   input: unknown,
   model: NonNullable<ReturnType<typeof getModelProfile>>,
-  selectedSkill?: ReturnType<typeof getCreativeSkill>,
+  selectedSkill?: SkillDefinition,
   requestOptions: { streamTimeoutMs?: number; maxOutputTokens?: number } = {},
 ): Promise<T> {
   const skill = selectedSkill ?? getCreativeSkill(skillId);
@@ -31,7 +43,7 @@ export async function executeSkill<T>(
   setJobProgress(jobId, {
     ...trace,
     message: `调用模型：${skill.name}`,
-    detail: "已加载本地 Skill 指令；输入内容按当前项目生成。",
+    detail: matchDetail(skill),
   });
   let lastStreamProgressAt = 0;
   let lastStreamActivityAt = 0;
@@ -95,4 +107,18 @@ export async function executeSkill<T>(
     detail: "收到模型输出并进入结构校验。",
   });
   return result;
+}
+
+export function matchedPipelineSkill(
+  stageId: CreativeSkillId,
+  project: { episodeCount: number; direction?: string; genre?: string; tone?: string },
+  extra?: Partial<SkillMatchContext>,
+): SkillDefinition {
+  return resolveMatchedSkill({
+    stageId,
+    purpose: "pipeline",
+    episodeCount: project.episodeCount,
+    text: [project.direction, project.genre, project.tone].filter(Boolean).join(" "),
+    ...extra,
+  });
 }

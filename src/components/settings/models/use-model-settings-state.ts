@@ -1,7 +1,9 @@
 import type { ErrorLogRecord, VideoModelSettings, VideoProviderSettings } from "@/lib/types";
+import { workspacePaths } from "@/lib/workspace-routes";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { startTransition, useEffect, useState } from "react";
 import { useNotificationChannel } from "@/components/ui/notifications";
+import { useWorkspace } from "@/components/workspace/workspace-provider";
 import {
   blankData,
   blankVendor,
@@ -18,6 +20,59 @@ import {
   VendorDraft,
   vendorDraftFrom,
 } from "./model-settings-config";
+
+type SettingsCache = {
+  data: SettingsResponse;
+  providers: Providers;
+};
+
+let settingsCache: SettingsCache | null = null;
+
+function roleFromTab(tab: IncomingTabLike, fallback: Role): Role {
+  if (tab === "image") return "image";
+  if (tab === "video") return "video";
+  return fallback === "image" || fallback === "video" ? fallback : "text";
+}
+
+type IncomingTabLike = ModelSettingsOptions["initialTab"];
+
+function applySettingsResult(
+  result: SettingsResponse,
+  initialTab: IncomingTabLike,
+  initialVendorId: string | undefined,
+  setData: (value: SettingsResponse) => void,
+  setVideoDraft: (value: VideoProviderSettings) => void,
+  setVideoModelDraft: (value: VideoModelSettings) => void,
+  setDraft: (value: VendorDraft) => void,
+  setVendorDetailOpen: (value: boolean) => void,
+  setError: (value: string) => void,
+  setMessage: (value: string) => void,
+) {
+  setData(result);
+  setVideoDraft(result.video);
+  setVideoModelDraft(result.videoModel);
+  const requested = initialTab === "image" ? "image" : initialTab === "video" ? "video" : "text";
+  const assignedId = result.assignments[requested]?.vendorId;
+  const first = initialVendorId
+    ? result.vendors.find((vendor) => vendor.id === initialVendorId)
+    : (assignedId && result.vendors.find((item) => item.id === assignedId)) ||
+      result.vendors.find(
+        (item) => !item.id.startsWith("legacy:") && !item.id.startsWith("environment-"),
+      );
+  if (first) setDraft(vendorDraftFrom(first));
+  if (initialVendorId && initialVendorId !== "new" && !first) {
+    setVendorDetailOpen(false);
+    setError("厂商不存在或已删除。");
+  }
+  if (
+    result.vendors.some(
+      (item) => item.id.startsWith("legacy:") || item.id.startsWith("environment-"),
+    )
+  ) {
+    setMessage("已检测到旧模型连接；它们已迁移为厂商记录。请确认厂商地址与模型用途后继续使用。");
+  }
+}
+
 export function useModelSettingsState({
   initialTab = "overview",
   initialRole = "text",
@@ -28,43 +83,63 @@ export function useModelSettingsState({
 }: ModelSettingsOptions) {
   const router = useRouter();
   const [localTab, setTab] = useState<Tab>(() => resolveInitialTab(initialTab));
-  const tab = embedded ? resolveInitialTab(initialTab) : localTab;
+  const [localRole, setRole] = useState<Role>(() => roleFromTab(initialTab, initialRole));
   const [vendorDetailOpen, setVendorDetailOpen] = useState(Boolean(initialVendorId));
-  const [localRole] = useState<Role>(
-    initialTab === "image" ? "image" : initialTab === "video" ? "video" : initialRole,
-  );
-  const role = embedded
-    ? initialTab === "image"
-      ? "image"
-      : initialTab === "video"
-        ? "video"
-        : initialRole
-    : localRole;
-  const [data, setData] = useState<SettingsResponse>(blankData());
+  const cached = settingsCache;
+  const [data, setData] = useState<SettingsResponse>(() => cached?.data ?? blankData());
   const [catalogQuery, setCatalogQuery] = useState("");
   const [catalogVendorFilter, setCatalogVendorFilter] = useState("all");
   const [catalogRoleFilter, setCatalogRoleFilter] = useState<Role | "all">("all");
   const [logs, setLogs] = useState<ErrorLogRecord[]>([]);
   const [logsLoading, setLogsLoading] = useState(false);
   const [logQuery, setLogQuery] = useState("");
-  const [draft, setDraft] = useState<VendorDraft>(blankVendor());
-  const [videoDraft, setVideoDraft] = useState<VideoProviderSettings>(blankVideo());
-  const [videoModelDraft, setVideoModelDraft] = useState<VideoModelSettings>(blankVideoModel());
+  const [draft, setDraft] = useState<VendorDraft>(() => {
+    if (!cached) return blankVendor();
+    const requested = initialTab === "image" ? "image" : initialTab === "video" ? "video" : "text";
+    const assignedId = cached.data.assignments[requested]?.vendorId;
+    const first = initialVendorId
+      ? cached.data.vendors.find((vendor) => vendor.id === initialVendorId)
+      : (assignedId && cached.data.vendors.find((item) => item.id === assignedId)) ||
+        cached.data.vendors.find(
+          (item) => !item.id.startsWith("legacy:") && !item.id.startsWith("environment-"),
+        );
+    return first ? vendorDraftFrom(first) : blankVendor();
+  });
+  const [videoDraft, setVideoDraft] = useState<VideoProviderSettings>(
+    () => cached?.data.video ?? blankVideo(),
+  );
+  const [videoModelDraft, setVideoModelDraft] = useState<VideoModelSettings>(
+    () => cached?.data.videoModel ?? blankVideoModel(),
+  );
   const [busy, setBusy] = useState("");
   const { setError, setNotice: setMessage } = useNotificationChannel();
+  const workspace = useWorkspace();
   const [showKey, setShowKey] = useState(false);
-  const [loaded, setLoaded] = useState(false);
-  const [providers, setProviders] = useState<Providers>({
-    text: false,
-    image: false,
-    video: false,
-    ffmpeg: false,
-    videoEngines: { comfyui: false, model: false },
-  });
+  const [loaded, setLoaded] = useState(() => Boolean(cached));
+  const [providers, setProviders] = useState<Providers>(
+    () =>
+      cached?.providers ?? {
+        text: false,
+        image: false,
+        video: false,
+        ffmpeg: false,
+        videoEngines: { comfyui: false, model: false },
+      },
+  );
+  const tab = localTab;
+  const role = localRole;
+
+  useEffect(() => {
+    setTab(resolveInitialTab(initialTab));
+    setRole(roleFromTab(initialTab, initialRole));
+    setVendorDetailOpen(Boolean(initialVendorId));
+  }, [initialTab, initialRole, initialVendorId]);
 
   async function refreshProviders() {
-    const health = await request<{ providers: Providers }>("/api/health");
-    setProviders(health.providers);
+    const latestProviders = await workspace.refreshProviders();
+    setProviders(latestProviders);
+    if (settingsCache) settingsCache = { ...settingsCache, providers: latestProviders };
+    return latestProviders;
   }
   async function refreshErrorLogs() {
     setLogsLoading(true);
@@ -97,6 +172,10 @@ export function useModelSettingsState({
     setData(result);
     setVideoDraft(result.video);
     setVideoModelDraft(result.videoModel);
+    settingsCache = {
+      data: result,
+      providers: settingsCache?.providers ?? providers,
+    };
     return result;
   }
   function navigateTab(nextTab: Tab) {
@@ -109,45 +188,46 @@ export function useModelSettingsState({
       onNavigateTab?.(nextTab, role);
       return;
     }
-    const query = new URLSearchParams({ tab: nextTab });
-    if (nextTab === "assignments") query.set("kind", role);
-    router.replace(`/settings/models?${query.toString()}`, { scroll: false });
+    startTransition(() => {
+      router.replace(workspacePaths.models(nextTab, role), { scroll: false });
+    });
   }
   useEffect(() => {
+    let cancelled = false;
+    const hadCache = Boolean(settingsCache);
     void request<SettingsResponse>("/api/settings")
       .then((result) => {
-        setData(result);
-        setVideoDraft(result.video);
-        setVideoModelDraft(result.videoModel);
-        const requested =
-          initialTab === "image" ? "image" : initialTab === "video" ? "video" : "text";
-        const assignedId = result.assignments[requested]?.vendorId;
-        const first = initialVendorId
-          ? result.vendors.find((vendor) => vendor.id === initialVendorId)
-          : (assignedId && result.vendors.find((item) => item.id === assignedId)) ||
-            result.vendors.find(
-              (item) => !item.id.startsWith("legacy:") && !item.id.startsWith("environment-"),
-            );
-        if (first) setDraft(vendorDraftFrom(first));
-        if (initialVendorId && initialVendorId !== "new" && !first) {
-          setVendorDetailOpen(false);
-          setError("厂商不存在或已删除。");
-        }
-        void refreshProviders().catch(() => undefined);
-        if (
-          result.vendors.some(
-            (item) => item.id.startsWith("legacy:") || item.id.startsWith("environment-"),
-          )
-        ) {
-          setMessage(
-            "已检测到旧模型连接；它们已迁移为厂商记录。请确认厂商地址与模型用途后继续使用。",
-          );
-        }
+        if (cancelled) return;
+        applySettingsResult(
+          result,
+          initialTab,
+          initialVendorId,
+          setData,
+          setVideoDraft,
+          setVideoModelDraft,
+          setDraft,
+          setVendorDetailOpen,
+          setError,
+          setMessage,
+        );
+        void refreshProviders()
+          .then((latestProviders) => {
+            if (cancelled) return;
+            settingsCache = { data: result, providers: latestProviders };
+          })
+          .catch(() => {
+            if (cancelled) return;
+            settingsCache = {
+              data: result,
+              providers: settingsCache?.providers ?? providers,
+            };
+          });
         if (initialTab === "logs") void refreshErrorLogs();
         setLoaded(true);
       })
       .catch((e) => {
-        setError(e instanceof Error ? e.message : "无法读取模型中心配置");
+        if (cancelled) return;
+        if (!hadCache) setError(e instanceof Error ? e.message : "无法读取模型中心配置");
         setLoaded(true);
       });
     // Initial destination only; refreshes are explicit after saves.

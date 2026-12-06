@@ -1,12 +1,44 @@
 export const MIN_STORYBOARD_SHOT_SECONDS = 2;
 export const MAX_STORYBOARD_SHOT_SECONDS = 15;
 
+export type StoryboardScriptBatch = {
+  script: string;
+  contextBefore: string;
+  contextAfter: string;
+};
+
+/** Merge only the ungenerated tail when saved shots leave too little time per batch. */
+export function rebalancePendingStoryboardBatches(
+  batches: ReadonlyArray<StoryboardScriptBatch>,
+  startBatchIndex: number,
+  remainingDuration: number,
+): StoryboardScriptBatch[] {
+  const prefix = batches.slice(0, startBatchIndex);
+  const pending = batches.slice(startBatchIndex).map(({ script }) => script);
+  if (
+    pending.length === 0 ||
+    !Number.isInteger(remainingDuration) ||
+    remainingDuration < MIN_STORYBOARD_SHOT_SECONDS ||
+    pending.length * MIN_STORYBOARD_SHOT_SECONDS <= remainingDuration
+  ) {
+    return batches.slice();
+  }
+
+  const scripts = [...prefix.map(({ script }) => script), pending.join("\n\n")];
+  return scripts.map((script, index) => ({
+    script,
+    contextBefore: index > 0 ? scripts[index - 1].slice(-72) : "",
+    contextAfter: index < scripts.length - 1 ? scripts[index + 1].slice(0, 72) : "",
+  }));
+}
+
 /** Allocate from the remaining budget, reserving one legal shot per later batch. */
 export function storyboardBatchDuration(
   batches: ReadonlyArray<{ script: string }>,
   batchIndex: number,
   episodeDuration: number,
   savedDuration: number,
+  episodeNumber?: number,
 ): number {
   const remaining = episodeDuration - savedDuration;
   const pending = batches.slice(batchIndex);
@@ -15,8 +47,11 @@ export function storyboardBatchDuration(
     !Number.isInteger(remaining) ||
     remaining < pending.length * MIN_STORYBOARD_SHOT_SECONDS
   ) {
+    const minimumRequired = pending.length * MIN_STORYBOARD_SHOT_SECONDS;
+    const shortage = Number.isInteger(remaining) ? Math.max(0, minimumRequired - remaining) : 0;
+    const episodeLabel = episodeNumber ? `第 ${episodeNumber} 集` : "本集";
     throw new Error(
-      `本集剩余 ${remaining} 秒，无法容纳 ${pending.length} 个未完成分镜片段（每片段至少 2 秒）。已保存内容保持不变，请先调整已有分镜时长再继续。`,
+      `${episodeLabel}剩余 ${remaining} 秒，但有 ${pending.length} 个未完成分镜片段，至少需要 ${minimumRequired} 秒（还需释放 ${shortage} 秒）。已保存内容保持不变，请在分镜中减少已保存镜头时长后，再点击“从中断处继续”。`,
     );
   }
   const totalWeight = pending.reduce((sum, batch) => sum + Math.max(1, batch.script.length), 0);

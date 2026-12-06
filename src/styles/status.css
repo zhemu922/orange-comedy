@@ -1,13 +1,13 @@
 /* Semantic status accents: keep surfaces neutral and color only state cues. */
 :root {
   --status-success: #15803d;
-  --status-success-soft: #f0fdf4;
+  --status-success-soft: var(--muted);
   --status-success-border: #bbf7d0;
   --status-error: #b91c1c;
-  --status-error-soft: #fef2f2;
+  --status-error-soft: var(--muted);
   --status-error-border: #fecaca;
   --status-warning: #a16207;
-  --status-warning-soft: #fefce8;
+  --status-warning-soft: var(--muted);
   --status-warning-border: #fde68a;
 }
 
@@ -106,10 +106,24 @@
 
 .project-status-dot.status-dot-failed,
 .event-failed,
-.trace-event-dot.event-failed,
-.chat-process-step.is-failed .chat-process-icon {
+.trace-event-dot.event-failed {
   background-color: var(--status-error);
   color: var(--status-error);
+}
+
+.chat-process-step.is-failed .chat-process-icon {
+  color: var(--status-error);
+}
+
+.project-status-dot.status-dot-draft,
+.status-dot-draft {
+  background-color: var(--muted-foreground);
+}
+
+.status-draft {
+  border-color: var(--border);
+  background: var(--muted);
+  color: var(--muted-foreground);
 }
 
 .status-chip.status-failed,
@@ -155,10 +169,6 @@
   color: var(--muted-foreground);
 }
 
-.error-log-mark {
-  background: var(--status-error-soft);
-}
-
 .error-log-mark svg {
   color: var(--status-error);
 }
@@ -169,4 +179,28 @@
 
 .settings-alert-success svg {
   color: var(--status-success);
+}
+.status-chip {
+  font-size: var(--text-caption);
+  font-weight: 550;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+.status-chip,
+.status-ready,
+.status-generating,
+.status-failed {
+  border: 0;
+}
+.status-ready {
+  color: oklch(0.42 0.08 150);
+  background: oklch(0.96 0.02 150);
+}
+.status-generating {
+  color: var(--label-secondary);
+  background: var(--fill-secondary);
+}
+.status-failed {
+  color: oklch(0.48 0.14 25);
+  background: oklch(0.96 0.02 25);
 }

@@ -45,6 +45,10 @@ export const fieldSets = {
 
 export type AssetKind = keyof typeof fieldSets;
 
+export const characterEditableFields = [...fieldSets.character] as Array<keyof CharacterRecord>;
+export const shotEditableFields = [...fieldSets.shot] as Array<keyof ShotRecord>;
+export const episodeEditableFields = [...fieldSets.episode] as Array<keyof EpisodeRecord>;
+
 export function fieldRevisionMaxLength(kind: AssetKind, field: string) {
   return kind === "episode"
     ? field === "script"

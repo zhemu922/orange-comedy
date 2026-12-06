@@ -1,0 +1,101 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { SidebarHint } from "@/components/workspace/sidebar-hint";
+import type { ProviderCapabilities as Providers } from "@/lib/types";
+import { Film, ImagePlus, MessageCircle, MoreHorizontal, Server, Settings2 } from "lucide-react";
+
+type SettingsDestination = "text" | "image" | "video" | "vendors";
+
+export function SidebarProfile({
+  collapsed,
+  providers,
+  onOpenSettings,
+}: {
+  collapsed: boolean;
+  providers: Providers;
+  onOpenSettings: (tab: SettingsDestination) => void;
+}) {
+  return (
+    <div className="sidebar-bottom">
+      <div className="profile-row">
+        <SidebarHint enabled={collapsed} label="Orange Studio · 本地创作空间">
+          <div className="avatar-small" role="img" aria-label="本地创作空间标识">
+            O
+          </div>
+        </SidebarHint>
+        <div className="profile-copy">
+          <b>Orange Studio</b>
+          <small>本地创作空间</small>
+        </div>
+        <DropdownMenu>
+          <SidebarHint enabled={collapsed} label="工作空间设置">
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="workspace-menu-trigger muted-icon"
+                aria-label="打开工作空间菜单"
+                title={collapsed ? undefined : "更多选项"}
+              >
+                <MoreHorizontal size={18} />
+              </Button>
+            </DropdownMenuTrigger>
+          </SidebarHint>
+          <DropdownMenuContent
+            align="end"
+            side="right"
+            sideOffset={12}
+            collisionPadding={14}
+            className="workspace-menu"
+            aria-label="工作空间设置"
+          >
+            <div className="workspace-menu-heading">
+              <b>模型配置</b>
+              <span>选择配置项查看连接状态</span>
+            </div>
+            <DropdownMenuItem onSelect={() => onOpenSettings("text")}>
+              <MessageCircle size={15} />
+              <span>文本创作</span>
+              <small className={providers.text ? "is-configured" : "is-unconfigured"}>
+                {providers.text ? "已配置" : "未配置"}
+              </small>
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => onOpenSettings("image")}>
+              <ImagePlus size={15} />
+              <span>图像生成</span>
+              <small className={providers.image ? "is-configured" : "is-unconfigured"}>
+                {providers.image ? "已配置" : "未配置"}
+              </small>
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => onOpenSettings("video")}>
+              <Film size={15} />
+              <span>视频渲染</span>
+              <small className={providers.video ? "is-configured" : "is-unconfigured"}>
+                {providers.video ? "已配置" : "未配置"}
+              </small>
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => onOpenSettings("vendors")}>
+              <Server size={15} />
+              <span>管理模型与工具</span>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator className="workspace-menu-separator" />
+            <div
+              className={`workspace-menu-footnote ${providers.ffmpeg ? "is-configured" : "is-unconfigured"}`}
+            >
+              <Settings2 size={13} />
+              <span>MP4 合成 {providers.ffmpeg ? "已配置" : "未配置"}</span>
+            </div>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </div>
+  );
+}

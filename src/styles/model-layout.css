@@ -1,40 +1,52 @@
 /* Dense model-center layouts: readable hierarchy without oversized cards. */
-.model-settings-embedded > .model-settings-main > .model-page-content {
-  padding-top: 20px;
-}
-
 .model-settings-embedded .model-page-title-row {
+  display: flex;
   align-items: flex-start;
-  margin-bottom: 16px !important;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-4);
+  padding: 0;
 }
 
 .model-settings-embedded .model-page-title-row h1 {
-  margin: 6px 0;
-  font-size: clamp(24px, 2vw, 30px);
+  max-width: 100%;
+  margin: var(--space-2) 0;
+  overflow-wrap: anywhere;
+  font-size: var(--text-display);
   line-height: 1.25;
   letter-spacing: -0.03em;
 }
 
 .model-settings-embedded .model-page-title-row p {
-  font-size: 13px;
+  max-width: 720px;
+  margin: 0;
+  font-size: var(--text-body);
   line-height: 1.55;
 }
 
 .model-settings-embedded .model-page-connection-summary {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
   padding-top: 2px;
 }
 
 .model-settings-embedded .model-page-connection-summary span {
   min-height: 32px;
   padding: 5px 9px;
-  font-size: 11px;
+  font-size: var(--text-body);
 }
 
 .model-settings-embedded .error-logs-panel {
+  display: flex;
+  flex-direction: column;
   gap: 10px;
 }
 
 .model-settings-embedded .error-logs-toolbar {
+  display: flex;
   align-items: center;
   gap: 12px;
   padding: 12px 15px;
@@ -47,7 +59,7 @@
 }
 
 .model-settings-embedded .error-logs-toolbar span {
-  font-size: 11px;
+  font-size: var(--text-body);
   line-height: 1.45;
 }
 
@@ -67,10 +79,12 @@
 }
 
 .model-settings-embedded .error-log-search > span {
-  font-size: 11px;
+  font-size: var(--text-body);
 }
 
 .model-settings-embedded .error-log-list {
+  max-height: none;
+  overflow: visible;
   border-color: var(--border);
   border-radius: var(--radius);
   box-shadow: none;
@@ -87,12 +101,16 @@
 .model-settings-embedded .error-log-item-head div span,
 .model-settings-embedded .error-log-item time,
 .model-settings-embedded .error-log-code {
-  font-size: 10px;
+  font-size: var(--text-caption);
 }
 
 .model-settings-embedded .error-log-item p {
+  min-width: 0;
+  max-width: 100%;
   margin: 7px 0 0 34px;
-  font: 11px/1.55 var(--sans);
+  overflow-wrap: anywhere;
+  font: 12px/1.55 var(--sans);
+  white-space: pre-wrap;
 }
 
 @media (max-width: 680px) {
@@ -111,156 +129,5 @@
 
   .model-settings-embedded .error-logs-toolbar .ui-button {
     flex: 1;
-  }
-}
-
-.new-project-toolbar {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 12px;
-}
-
-.new-project-header {
-  min-width: 0;
-  margin: 0;
-}
-
-.new-project-header > .eyebrow {
-  color: var(--muted-foreground);
-  font-size: 11px;
-  letter-spacing: 0.02em;
-}
-
-.new-project-header h1 {
-  margin: 6px 0 0;
-  color: var(--foreground);
-  font-family: var(--sans);
-  font-size: clamp(24px, 2.2vw, 32px);
-  font-weight: 600;
-  letter-spacing: -0.04em;
-  line-height: 1.25;
-}
-
-.new-project-header h1 span {
-  color: var(--muted-foreground);
-  font-style: normal;
-}
-
-.new-project-toolbar > .back-link {
-  width: auto;
-  min-height: 34px;
-  flex: 0 0 auto;
-  align-self: center;
-  padding: 0 0.75rem;
-  border-radius: calc(var(--radius) - 2px);
-  color: var(--muted-foreground);
-}
-
-.new-project-toolbar > .back-link:hover {
-  color: var(--foreground);
-}
-
-.creation-chat-primary .creation-chat-heading {
-  gap: 16px;
-  padding: 12px 17px;
-  border-bottom-color: var(--border);
-  background: var(--background);
-}
-
-.creation-chat-primary .creation-chat-heading .eyebrow {
-  color: var(--muted-foreground);
-}
-
-.creation-chat-primary .creation-chat-heading b {
-  color: var(--foreground);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.creation-chat-primary .creation-chat-guidance {
-  color: var(--muted-foreground);
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-.creation-chat-primary .creation-chat-tools-note {
-  min-height: 34px;
-  flex: 0 0 auto;
-  gap: 7px;
-  border-color: var(--border);
-  color: var(--foreground);
-  font-size: 12px;
-}
-
-.creation-chat-primary .creation-chat-tools-note svg {
-  color: currentColor;
-}
-
-.creation-chat-primary .creation-chat-tools-note:hover:not(:disabled) {
-  border-color: var(--ring);
-  background: var(--accent);
-  color: var(--accent-foreground);
-}
-
-.creation-chat-primary .creation-chat-tools-note:disabled {
-  opacity: 0.55;
-}
-
-.creative-chat-suggestions .ui-button:not(.is-primary) {
-  border-color: var(--border);
-  background: var(--background);
-  color: var(--foreground);
-}
-
-.creative-chat-suggestions .ui-button:not(.is-primary):hover:not(:disabled) {
-  border-color: var(--ring);
-  background: var(--accent);
-  color: var(--accent-foreground);
-  transform: none;
-}
-
-.creative-chat-suggestions .ui-button.is-primary:hover:not(:disabled) {
-  background: oklch(0.27 0 0);
-  transform: none;
-}
-
-.mobile-menu {
-  width: 36px;
-  height: 36px;
-  border-radius: calc(var(--radius) - 2px);
-  color: var(--muted-foreground);
-}
-
-.mobile-menu:hover {
-  background: var(--accent);
-  color: var(--foreground);
-}
-
-@media (max-width: 680px) {
-  .new-project-toolbar {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 8px;
-    margin-bottom: 10px;
-  }
-
-  .new-project-toolbar > .back-link {
-    order: -1;
-    align-self: flex-start;
-  }
-
-  .new-project-header h1 {
-    font-size: clamp(22px, 6vw, 28px);
-  }
-
-  .creation-chat-primary .creation-chat-heading {
-    align-items: flex-start;
-  }
-
-  .creation-chat-primary .creation-chat-tools-note {
-    align-self: flex-start;
   }
 }

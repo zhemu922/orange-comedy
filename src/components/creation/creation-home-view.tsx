@@ -130,8 +130,7 @@ export function Welcome({
         <div className="showcase-steps">
           {creationPresets.slice(0, 3).map((preset, index) => (
             <Button
-              variant="default"
-              size="default"
+              unstyled
               key={preset.id}
               type="button"
               onClick={() => onNew(preset.id)}

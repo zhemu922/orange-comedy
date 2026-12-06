@@ -29,7 +29,7 @@ import { getModelProfile } from "@/lib/model-settings";
 import { enqueueCreativePipeline } from "@/lib/pipeline";
 import { MAX_EPISODE_DURATION_SECONDS, clampEpisodeDuration } from "@/lib/production-limits";
 import { creationConversationInstructions } from "@/lib/prompts/creative-conversation";
-import { getCreativeSkill } from "@/lib/skills";
+import { resolveMatchedSkill } from "@/lib/skills";
 import { createEventStream } from "@/lib/sse";
 import type {
   CreativeConversationMemory,
@@ -149,11 +149,12 @@ export function createStoryConversation(body: CreationConversationInput) {
       title: "加载故事架构 Skill",
       detail: "正在准备本轮创作流程。",
       status: "running",
-      toolName: "skills.getCreativeSkill",
+      toolName: "skills.resolveMatchedSkill",
     };
     let createdProject: { projectId: string; jobId: string; title: string } | null = null;
     let createdDraft: CreationValues | null = null;
     let toolResearch: CreativeResearchData | undefined;
+    let matchedAgentLabel = "漫剧开发";
     const processSteps: Step[] = [];
     const toolLabels: Record<string, string> = {
       web_search: "联网搜索",
@@ -185,18 +186,30 @@ export function createStoryConversation(body: CreationConversationInput) {
     try {
       step({
         id: "skill-load",
-        title: "加载故事架构 Skill",
-        detail: "正在读取当前启用的创作指令。",
+        title: "按上下文匹配 Skill",
+        detail: "正在根据对话上下文匹配创作指令。",
         status: "running",
-        toolName: "skills.getCreativeSkill",
+        toolName: "skills.resolveMatchedSkill",
       });
-      const skill = getCreativeSkill("story-architecture");
+      const skill = resolveMatchedSkill({
+        stageId: "story-architecture",
+        purpose: "chat",
+        text: message,
+        episodeCount:
+          typeof currentDraft === "object" &&
+          currentDraft &&
+          "episodeCount" in currentDraft &&
+          typeof (currentDraft as { episodeCount?: unknown }).episodeCount === "number"
+            ? (currentDraft as { episodeCount: number }).episodeCount
+            : undefined,
+      });
+      matchedAgentLabel = skill.name;
       step({
         id: "skill-load",
-        title: "加载故事架构 Skill",
-        detail: `本次实际使用：${skill.name} · ${skill.agent}${skill.source === "custom" ? "（自定义版本）" : "（内置版本）"}。`,
+        title: "按上下文匹配 Skill",
+        detail: `${skill.description}${skill.matchedSkillIds?.length ? `（${skill.matchedSkillIds.join(" + ")}）` : ""}`,
         status: "completed",
-        toolName: "skills.getCreativeSkill",
+        toolName: "skills.resolveMatchedSkill",
       });
       emit("intent", { agentLabel: skill.name });
       if (confirmedTurn) {
@@ -441,7 +454,7 @@ export function createStoryConversation(body: CreationConversationInput) {
             readyToCreate: true,
             awaitingConfirmation: false,
             projectCreated: createdProject,
-            agentLabel: getCreativeSkill("story-architecture").name,
+            agentLabel: matchedAgentLabel,
           },
         });
         emit("done", {});

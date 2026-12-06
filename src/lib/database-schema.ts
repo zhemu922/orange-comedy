@@ -142,6 +142,11 @@ export function initializeDatabaseSchema(db: Database.Database): void {
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS skill_activations (
+    stage_id TEXT PRIMARY KEY,
+    skill_id TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS error_logs (
     id TEXT PRIMARY KEY,
     created_at TEXT NOT NULL,
@@ -168,6 +173,7 @@ export function initializeDatabaseSchema(db: Database.Database): void {
   CREATE INDEX IF NOT EXISTS idx_project_chat_messages ON project_chat_messages(project_id, created_at);
   CREATE INDEX IF NOT EXISTS idx_creation_session_messages ON creation_session_messages(session_id, created_at);
   CREATE INDEX IF NOT EXISTS idx_custom_skills_stage ON custom_skills(stage_id, active);
+  CREATE INDEX IF NOT EXISTS idx_skill_activations_skill ON skill_activations(skill_id);
   CREATE INDEX IF NOT EXISTS idx_error_logs_created ON error_logs(created_at DESC);
   CREATE INDEX IF NOT EXISTS idx_asset_revisions_asset ON asset_revisions(project_id, asset_type, asset_id, created_at DESC);
 `);
@@ -289,4 +295,14 @@ export function initializeDatabaseSchema(db: Database.Database): void {
     if (!eventColumns.some((item) => item.name === column))
       db.exec(`ALTER TABLE job_events ADD COLUMN ${column} TEXT`);
   }
+
+  // Additive activation table for multi-builtin-per-stage (safe if CREATE already ran).
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS skill_activations (
+      stage_id TEXT PRIMARY KEY,
+      skill_id TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_skill_activations_skill ON skill_activations(skill_id);
+  `);
 }

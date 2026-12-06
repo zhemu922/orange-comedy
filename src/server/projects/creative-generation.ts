@@ -39,7 +39,7 @@ export function queueCreativeGeneration(id: string, body: { resumeJobId?: string
       return result({ error: "找不到这个项目的创作任务。" }, { status: 404 });
     if (project.jobs.find((job) => job.kind === "creative")?.id !== sourceJob.id)
       return result({ error: "创作阶段已更新，请刷新项目后继续。" }, { status: 409 });
-    const resumeStage = getCreativeResumeStage(sourceJob);
+    const resumeStage = getCreativeResumeStage(sourceJob, project.jobs);
     if (!resumeStage)
       return result(
         { error: "失败位置暂不支持续跑；可从项目操作中选择“重新生成项目”。" },

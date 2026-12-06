@@ -7,7 +7,7 @@ import { clampEpisodeDuration } from "./production-limits";
 import { mapCharacter, mapEpisode, mapProject, mapShot } from "./database-mappers";
 import { db, safeMediaPath } from "./database-connection";
 import { mapJob } from "./database-jobs";
-import { listProjectChatMessages } from "./database-sessions";
+import { ensureProjectChatHistory, seedProjectChatFromSessions } from "./database-sessions";
 
 export function listProjects(includeDeleted = false): ProjectRecord[] {
   purgeExpiredTrash();
@@ -42,7 +42,7 @@ export function getProject(id: string, includeDeleted = false): ProjectBundle | 
     .prepare("SELECT * FROM jobs WHERE project_id = ? ORDER BY created_at DESC, rowid DESC")
     .all(id)
     .map((item) => mapJob(item as Record<string, unknown>));
-  const chatMessages = listProjectChatMessages(id);
+  const chatMessages = ensureProjectChatHistory(id);
   return { ...project, episodes, characters, shots, jobs, chatMessages };
 }
 
@@ -148,6 +148,8 @@ export function createProjectFromCreationSession(
     db.prepare(
       "UPDATE creation_sessions SET current_draft_json = ?, status = 'created', project_id = ?, updated_at = ? WHERE id = ?",
     ).run(JSON.stringify(normalizedInput), id, now, sessionId);
+    // Keep one continuous project dialogue: creation transcript becomes the project chat history.
+    seedProjectChatFromSessions(id, sessionId);
     return { project: getProject(id)!, created: true, jobId };
   });
   return create.immediate();

@@ -8,6 +8,7 @@ import {
   MAX_STORYBOARD_SHOT_SECONDS,
   MIN_STORYBOARD_SHOT_SECONDS,
   storyboardBatchDuration,
+  type StoryboardScriptBatch,
   validateStoryboardTiming,
 } from "@/lib/storyboard-timing";
 import type { ProjectRecord } from "@/lib/types";
@@ -20,9 +21,10 @@ const STORYBOARD_STREAM_TIMEOUT_MS = 75_000;
 export const storyboardScriptHash = (script: string) =>
   createHash("sha256").update(script).digest("hex").slice(0, 16);
 
-type StoryboardBatch = { script: string; contextBefore: string; contextAfter: string };
-
-export function splitStoryboardScript(script: string, targetDuration?: number): StoryboardBatch[] {
+export function splitStoryboardScript(
+  script: string,
+  targetDuration?: number,
+): StoryboardScriptBatch[] {
   const normalized = script.replace(/\r\n/g, "\n").trim();
   if (!normalized) return [];
   const pieces = normalized
@@ -165,7 +167,7 @@ type StoryboardContext = {
     costume: string;
     palette: string;
   }>;
-  batch: StoryboardBatch;
+  batch: StoryboardScriptBatch;
   batchIndex: number;
   totalBatches: number;
   targetDuration: number;
@@ -288,6 +290,7 @@ export async function generateStoryboardBatch(
       0,
       targetDuration,
       0,
+      episodeNumber,
     );
     const firstShots = await generateStoryboardBatch(
       {

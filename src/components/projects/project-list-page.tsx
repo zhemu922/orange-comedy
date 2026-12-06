@@ -1,5 +1,5 @@
 "use client";
-import { ProjectHome } from "@/components/projects/components/project-list-view";
+import { ProjectHome } from "@/components/projects/project-list-view";
 import { type HomeFilter } from "@/components/projects/project-types";
 import { useWorkspaceActions } from "@/components/workspace/use-workspace-actions";
 import { WorkspaceLoading } from "@/components/workspace/workspace-loading";

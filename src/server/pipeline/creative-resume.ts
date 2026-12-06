@@ -12,14 +12,17 @@ import {
 import { recordErrorLog } from "@/lib/error-logs";
 import { getModelProfile } from "@/lib/model-settings";
 import { MIN_SHOT_DURATION_SECONDS, maxShotsForEpisode } from "@/lib/production-limits";
-import { creativeSkills, getCreativeSkill } from "@/lib/skills";
-import { storyboardBatchDuration } from "@/lib/storyboard-timing";
+import {
+  rebalancePendingStoryboardBatches,
+  storyboardBatchDuration,
+} from "@/lib/storyboard-timing";
 import { getCreativeResumeStage } from "@/lib/creative-workflow";
 import { saveCreativeCheckpoint } from "./creative-checkpoint";
 
 import { runContinuityReview } from "./continuity-review";
 import { recordTool } from "./pipeline-progress";
 import { writeEpisodeScript } from "./screenwriting";
+import { matchedPipelineSkill } from "./skill-execution";
 import { generateStoryboardBatch, splitStoryboardScript, storyboardScriptHash } from "./storyboard";
 
 export { getCreativeResumeStage } from "@/lib/creative-workflow";
@@ -35,7 +38,7 @@ export async function resumeCreativePipeline(
     if (!project || !sourceJob || sourceJob.projectId !== projectId)
       throw new Error("无法读取待续跑的创作任务。");
     const episodeTargetDuration = project.targetDuration;
-    let resumeStage = getCreativeResumeStage(sourceJob);
+    let resumeStage = getCreativeResumeStage(sourceJob, project.jobs);
     const currentJob = getJob(jobId);
     const guided = currentJob?.payload?.workflow === "guided";
     const firstEpisodeOnly = guided && currentJob?.payload?.stopAfter === "first_episode";
@@ -64,13 +67,13 @@ export async function resumeCreativePipeline(
     const model = getModelProfile("text");
     if (!isTextProviderConfigured() || !model?.apiKey || !model.model)
       throw new Error("尚未启用文本模型；请先在「模型与工具」中配置并测试连接。");
-    const activeSkills = new Map(
-      creativeSkills.map((skill) => [skill.id, getCreativeSkill(skill.id)]),
-    );
+    const skillScript = () => matchedPipelineSkill("screenwriting", project!, { field: "script" });
+    const skillBoard = () => matchedPipelineSkill("storyboard", project!, { field: "still video" });
+    const skillReview = () => matchedPipelineSkill("continuity-review", project!);
     updateProject(projectId, { status: "generating", generationMode: "ai", review: null });
 
     if (resumeStage === "screenwriter") {
-      const activeScreenwriter = activeSkills.get("screenwriting")!;
+      const activeScreenwriter = skillScript();
       let completedScripts = project.episodes.filter((episode) => episode.script.trim()).length;
       const episodes = project.episodes;
       for (const episode of episodes) {
@@ -155,11 +158,8 @@ export async function resumeCreativePipeline(
         ancestorId = ancestor.payload?.resumeFromJobId;
       }
       const checkpointEvents = attempts.flatMap((attempt) => attempt.events);
-      const completeEpisodes = new Set<number>();
       const savedBatches = new Map<number, number>();
       for (const event of checkpointEvents) {
-        const completed = event.message.match(/已完成第\s*(\d+)\/\d+ 集分镜/);
-        if (completed) completeEpisodes.add(Number(completed[1]));
         const checkpoint = event.message.match(/已保存第\s*(\d+) 集分镜片段\s*(\d+)\/(\d+)/);
         if (checkpoint)
           savedBatches.set(
@@ -181,13 +181,12 @@ export async function resumeCreativePipeline(
       const episodes = project.episodes;
 
       for (const [episodeIndex, episode] of episodes.entries()) {
-        if (completeEpisodes.has(episode.number)) continue;
         const lastCheckpoint = [...checkpointEvents]
           .reverse()
           .find((event) => event.message.startsWith(`已保存第 ${episode.number} 集分镜片段 `));
         const usesCurrentBatchPlan =
           !lastCheckpoint || lastCheckpoint.detail?.includes("batch-plan:v2");
-        const batches = splitStoryboardScript(
+        let batches = splitStoryboardScript(
           episode.script,
           usesCurrentBatchPlan ? project.targetDuration : undefined,
         );
@@ -226,6 +225,7 @@ export async function resumeCreativePipeline(
           });
           continue;
         }
+        if (!existingShots.length) startBatchIndex = 0;
 
         const episodeShots = existingShots.map((shot) => ({
           episodeNumber: episode.number,
@@ -241,7 +241,45 @@ export async function resumeCreativePipeline(
           videoPrompt: shot.videoPrompt,
           duration: shot.duration,
         }));
-        const activeStoryboard = activeSkills.get("storyboard")!;
+        const activeStoryboard = skillBoard();
+        const savedDuration = episodeShots.reduce((sum, shot) => sum + shot.duration, 0);
+        if (savedDuration === project.targetDuration) {
+          setJobProgress(jobId, {
+            status: "running",
+            stage: "storyboard_director",
+            progress: 65 + Math.round(((episodeIndex + 1) / episodes.length) * 19),
+            message: `已完成第 ${episodeIndex + 1}/${episodes.length} 集分镜`,
+            agentName: activeStoryboard.agent,
+            skillId: activeStoryboard.id,
+            toolName: "sqlite.persist_storyboard_episode",
+            detail: "检测到本集分镜已达到目标时长，保留已有内容并继续后续集数。",
+          });
+          continue;
+        }
+        if (startBatchIndex >= batches.length) {
+          if (savedDuration > 0 && savedDuration < project.targetDuration) {
+            setJobProgress(jobId, {
+              status: "running",
+              stage: "storyboard_director",
+              progress: 65 + Math.round(((episodeIndex + 1) / episodes.length) * 19),
+              message: `已完成第 ${episodeIndex + 1}/${episodes.length} 集分镜`,
+              agentName: activeStoryboard.agent,
+              skillId: activeStoryboard.id,
+              toolName: "sqlite.persist_storyboard_episode",
+              detail: `本集已保存 ${savedDuration}/${project.targetDuration} 秒，未超过时长上限；没有待生成片段，保留现有分镜并继续后续阶段。`,
+            });
+            continue;
+          }
+          const missingDuration = project.targetDuration - savedDuration;
+          throw new Error(
+            `第 ${episode.number} 集已保存分镜为 ${savedDuration}/${project.targetDuration} 秒，但对应片段已全部生成，当前还缺 ${missingDuration} 秒。系统不会自动改写已保存镜头；请在「分镜关键帧」编辑合适镜头的时长（单镜最多 15 秒），补足 ${missingDuration} 秒并保存后，再点击“从中断处继续”。`,
+          );
+        }
+        batches = rebalancePendingStoryboardBatches(
+          batches,
+          startBatchIndex,
+          project.targetDuration - savedDuration,
+        );
         for (let batchIndex = startBatchIndex; batchIndex < batches.length; batchIndex += 1) {
           const batch = batches[batchIndex];
           const maxEpisodeShots = maxShotsForEpisode(project.targetDuration);
@@ -254,6 +292,7 @@ export async function resumeCreativePipeline(
             batchIndex,
             project.targetDuration,
             episodeShots.reduce((sum, shot) => sum + shot.duration, 0),
+            episode.number,
           );
           const progress = Math.min(
             83,
@@ -353,7 +392,7 @@ export async function resumeCreativePipeline(
         shots: finalProject.shots,
       },
       model,
-      activeSkills.get("continuity-review")!,
+      skillReview(),
     );
     updateProject(projectId, { status: "ready", review });
     recordTool(

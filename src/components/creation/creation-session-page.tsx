@@ -17,7 +17,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { useWorkspace } from "@/components/workspace/workspace-provider";
 
-import { streamApi, updateChatProcess } from "@/components/chat/stream";
+import { applyCreativeStreamEvent } from "@/components/chat/stream-turn";
+import { streamApi } from "@/components/chat/stream";
 import { usePageActivity } from "@/components/workspace/use-page-activity";
 import { WorkspaceLoading } from "@/components/workspace/workspace-loading";
 export function CreationSessionPage({ sessionId }: { sessionId: string }) {
@@ -115,15 +116,18 @@ export function CreationSessionPage({ sessionId }: { sessionId: string }) {
         },
         (event) => {
           if (!active.current) return;
-          if (event.type === "intent" && event.agentLabel)
-            setCreationPendingLabel(event.agentLabel);
           if (event.type === "session" && typeof event.sessionId === "string") {
             setCreationSessionId(event.sessionId);
           }
-          updateChatProcess(creationProcessRef, setCreationProcessSteps, event);
-          if (event.type === "delta" && event.text)
-            setCreationLiveReply((current) => current + event.text);
-          if (event.type === "delta_reset") setCreationLiveReply("");
+          applyCreativeStreamEvent(
+            creationProcessRef,
+            {
+              setPendingLabel: setCreationPendingLabel,
+              setProcessSteps: setCreationProcessSteps,
+              setLiveReply: setCreationLiveReply,
+            },
+            event,
+          );
         },
       );
       if (!active.current) return;

@@ -39,6 +39,7 @@ export async function loadWorkspaceRoute(
     if (session.status !== "created" || session.projectId !== route.projectId) {
       throw new Error("这条讨论与当前项目不匹配。");
     }
+    return { redirectTo: workspacePaths.projectChat(route.projectId!) };
   }
   if (route.page === "session" && session?.status === "created") {
     if (!session.projectId) throw new Error("这个会话尚未关联项目。");
@@ -46,7 +47,7 @@ export async function loadWorkspaceRoute(
       redirectTo:
         session.conversationType === "creation"
           ? workspacePaths.project(session.projectId)
-          : workspacePaths.discussion(session.projectId, session.id),
+          : workspacePaths.projectChat(session.projectId),
     };
   }
   return { project, session };

@@ -213,3 +213,21 @@ export function queueImageJob(
     kind === "character_image" ? { characterId: assetId } : { shotId: assetId },
   ).id;
 }
+
+export function queueAssetImageJob(input: {
+  projectId: string;
+  kind: "character_image" | "shot_image";
+  assetId: string;
+  message: string;
+}): string {
+  const jobId = queueImageJob(input.projectId, input.kind, input.assetId);
+  setJobProgress(jobId, {
+    status: "queued",
+    stage: "queued",
+    progress: 0,
+    message: input.message,
+    toolName: "sqlite.enqueue_media_job",
+    provider: "SQLite 持久化任务队列",
+  });
+  return jobId;
+}

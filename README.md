@@ -113,7 +113,7 @@ src/
     database.ts                  持久化公共入口（兼容门面）
     database-*.ts                连接、增量 schema、项目/会话/任务/资产仓库
     pipeline.ts、creative-tools.ts 流水线与工具公共入口
-    agents.ts、llm-transport.ts   模型编排与传输
+    agents.ts、llm-transport.ts、llm/   模型编排与传输（超时/流式/兼容回退）
     model-settings*.ts           供应商、模型用途与加密配置存储
     request-validation.ts        请求解析公共入口
     settings-validation.ts       类型化设置命令与嵌套输入校验
@@ -130,10 +130,11 @@ src/
     workspace-*.css、creative-sessions.css 工作区、会话和菜单样式
   proxy.ts                       访问代理
   instrumentation.ts             服务端启动入口
-skills/                           生产合同、上游技能与许可
+skills/                           生产合同与第一方漫剧技能
 scripts/                          开发、构建和架构边界检查
 tests/                           校验、鉴权、数据完整性、路由和工具回归
 docs/architecture.md             当前架构、依赖方向与待处理债务
+docs/design-system.md            布局/字号令牌与样式归属（配色仍在 ui.css）
 docs/screenshots/workspace.png    真实工作台截图
 data/                            本地数据与生成素材（忽略）
 ```
@@ -173,7 +174,7 @@ npm run format:check  # 检查格式
 
 OrangeComedy 是单工作区、本地优先应用。口令门禁不提供多用户身份或项目级授权；SQLite 工作进程不是分布式队列；本地素材存储也不等同于对象存储或高可用部署。公网、多租户或规模化生产部署需要单独设计身份、授权、队列、存储、监控和恢复能力。
 
-当前代码分层与剩余技术债见 [docs/architecture.md](docs/architecture.md)。历史产品边界与架构调研见 [docs/research-and-architecture.md](docs/research-and-architecture.md)。
+当前代码分层与剩余技术债见 [docs/architecture.md](docs/architecture.md)。布局与字号令牌见 [docs/design-system.md](docs/design-system.md)。历史产品边界与架构调研见 [docs/research-and-architecture.md](docs/research-and-architecture.md)。
 
 ---
 
@@ -304,7 +305,7 @@ src/
     database.ts                  Public persistence facade
     database-*.ts                Connection, additive schema, focused repositories
     pipeline.ts, creative-tools.ts Public workflow and tool facades
-    agents.ts, llm-transport.ts   Model orchestration and transport
+    agents.ts, llm-transport.ts, llm/   Model orchestration and transport (timeouts/stream/fallback)
     model-settings*.ts           Provider assignments and encrypted configuration
     request-validation.ts        Public request parser entry
     settings-validation.ts       Typed settings commands and nested validation
@@ -321,10 +322,11 @@ src/
     workspace-*.css, creative-sessions.css Workspace, sessions, and menu styles
   proxy.ts                       Access proxy
   instrumentation.ts             Server startup entry
-skills/                           Production contract, upstream skills, licenses
+skills/                           Production contract and first-party manhua skills
 scripts/                          Development, build, architecture checks
 tests/                            Validation, auth, data, navigation, tool regressions
 docs/architecture.md              Current boundaries and remaining technical debt
+docs/design-system.md             Layout/type tokens and stylesheet ownership (colors stay in ui.css)
 docs/screenshots/workspace.png    Real workspace screenshot
 data/                             Local data and generated media (ignored)
 ```
@@ -348,4 +350,4 @@ This project uses the Next.js 16 App Router. Before changing framework conventio
 
 OrangeComedy is a single-workspace, local-first application. The password gate does not provide multi-user identity or project-level authorization; the SQLite worker is not a distributed queue; and local media storage is not object storage or a high-availability deployment. Public, multi-tenant, or large-scale production deployments need separate identity, authorization, queue, storage, monitoring, and recovery designs.
 
-See [docs/architecture.md](docs/architecture.md) for current code boundaries and remaining debt; [docs/research-and-architecture.md](docs/research-and-architecture.md) covers the earlier product research.
+See [docs/architecture.md](docs/architecture.md) for current code boundaries and remaining debt; [docs/design-system.md](docs/design-system.md) for layout/type tokens; [docs/research-and-architecture.md](docs/research-and-architecture.md) covers the earlier product research.

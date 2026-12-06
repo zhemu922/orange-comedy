@@ -5,7 +5,7 @@ import { WorkspaceLoading } from "@/components/workspace/workspace-loading";
 export default function WorkspaceLayout({ children }: { children: ReactNode }) {
   return (
     <WorkspaceProvider>
-      <Suspense fallback={<WorkspaceLoading />}>
+      <Suspense fallback={<WorkspaceLoading fullPage />}>
         <WorkspaceShell>{children}</WorkspaceShell>
       </Suspense>
     </WorkspaceProvider>

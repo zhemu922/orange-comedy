@@ -11,7 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Check, Search, Server, Video } from "lucide-react";
+import { Check, Server, Video } from "lucide-react";
 import { useState } from "react";
 import type { Role } from "./model-settings-config";
 import type { ModelSettingsController } from "./use-model-settings";
@@ -56,16 +56,19 @@ export function PurposeModelPicker({
       (purpose === "video" && !assignment && data.video.workflowJson ? "comfyui" : "vendor"),
   );
   const availableVendors = configuredVendors.filter((vendor) => vendor.active && vendor.hasApiKey);
+  const initialVendorId =
+    availableVendors.find((vendor) => vendor.id === assignment?.vendorId)?.id ??
+    availableVendors[0]?.id ??
+    "";
+  const [selectedVendorId, setSelectedVendorId] = useState(initialVendorId);
   const [manual, setManual] = useState(false);
-  const [manualVendor, setManualVendor] = useState(availableVendors[0]?.id ?? "");
+  const [manualVendor, setManualVendor] = useState(initialVendorId);
   const [manualId, setManualId] = useState("");
-  const [query, setQuery] = useState("");
-  const choices = availableVendors.flatMap((vendor) =>
-    vendor.models.map((model) => ({ vendor, model, value: `${vendor.id}::${model.id}` })),
-  );
-  const filteredChoices = choices.filter(({ vendor, model }) =>
-    `${vendor.name} ${model.name} ${model.id}`.toLowerCase().includes(query.trim().toLowerCase()),
-  );
+  const choices = availableVendors
+    .filter((vendor) => vendor.id === selectedVendorId)
+    .flatMap((vendor) =>
+      vendor.models.map((model) => ({ vendor, model, value: `${vendor.id}::${model.id}` })),
+    );
   const selectedModel = choices.find(({ value }) => value === selectedValue);
   const hasFormChanges =
     purpose === "video" &&
@@ -122,7 +125,7 @@ export function PurposeModelPicker({
           <DialogDescription>
             {purpose === "video"
               ? "配置厂商视频模型或 ComfyUI；两种方式可同时保留，生成视频时选择引擎。"
-              : "搜索已接入的模型，应用后立即保存为该用途的默认模型。"}
+              : "先选择已接入的厂商，再从该厂商的模型目录中选择默认模型。"}
           </DialogDescription>
         </div>
         <div className="purpose-picker-body">
@@ -153,58 +156,67 @@ export function PurposeModelPicker({
                 <b>{purpose === "video" ? "厂商视频模型" : "可选模型"}</b>
                 <span>{choices.length} 个</span>
               </div>
+              {availableVendors.length > 0 && (
+                <Label className="purpose-picker-vendor-select">
+                  <span>模型厂商</span>
+                  <Select
+                    value={selectedVendorId}
+                    onValueChange={(value) => {
+                      setSelectedVendorId(value);
+                      setManualVendor(value);
+                    }}
+                    disabled={Boolean(busy)}
+                  >
+                    <SelectTrigger aria-label="选择模型厂商">
+                      <SelectValue placeholder="选择厂商" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {availableVendors.map((vendor) => (
+                        <SelectItem key={vendor.id} value={vendor.id}>
+                          {vendor.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Label>
+              )}
               {!manual && choices.length > 0 ? (
-                <>
-                  <div className="purpose-picker-search">
-                    <Search size={16} />
-                    <Input
+                <div className="purpose-picker-options" role="group" aria-label="可选模型">
+                  {choices.map(({ vendor, model, value }) => (
+                    <Button
+                      key={value}
+                      unstyled
+                      variant="default"
+                      className="purpose-picker-option"
+                      aria-pressed={selectedValue === value}
                       disabled={Boolean(busy)}
-                      aria-label="搜索可选模型"
-                      placeholder="搜索厂商、模型名称或 ID"
-                      value={query}
-                      onChange={(event) => setQuery(event.target.value)}
-                    />
-                  </div>
-                  <div className="purpose-picker-options" role="group" aria-label="可选模型">
-                    {filteredChoices.map(({ vendor, model, value }) => (
-                      <Button
-                        key={value}
-                        unstyled
-                        variant="default"
-                        className="purpose-picker-option"
-                        aria-pressed={selectedValue === value}
-                        disabled={Boolean(busy)}
-                        onClick={() => {
-                          setSelectedValue(value);
-                          setError("");
-                        }}
-                      >
-                        <span className="purpose-picker-check">
-                          {selectedValue === value && <Check size={15} />}
-                        </span>
-                        <span className="purpose-picker-model">
-                          <b>{model.name}</b>
-                          <small>
-                            {vendor.name} · {model.id}
-                          </small>
-                        </span>
-                        {currentValue === value && (
-                          <span className="purpose-picker-current">当前使用</span>
-                        )}
-                      </Button>
-                    ))}
-                    {!filteredChoices.length && (
-                      <p className="purpose-picker-empty">没有匹配的模型，试试其他名称或 ID。</p>
-                    )}
-                  </div>
-                </>
+                      onClick={() => {
+                        setSelectedValue(value);
+                        setError("");
+                      }}
+                    >
+                      <span className="purpose-picker-check">
+                        {selectedValue === value && <Check size={15} />}
+                      </span>
+                      <span className="purpose-picker-model">
+                        <b>{model.name}</b>
+                        <small>
+                          {vendor.name} · {model.id}
+                        </small>
+                      </span>
+                      {currentValue === value && (
+                        <span className="purpose-picker-current">当前使用</span>
+                      )}
+                    </Button>
+                  ))}
+                </div>
               ) : !manual ? (
                 <div className="purpose-picker-empty">
                   <Server size={24} />
-                  <b>{availableVendors.length ? "暂无已读取的模型" : "先接入一家模型厂商"}</b>
+                  <b>{availableVendors.length ? "该厂商还没有模型目录" : "先接入一家模型厂商"}</b>
                   <p>
                     {availableVendors.length
-                      ? "可直接在下方填写厂商提供的模型 ID。"
+                      ? "保存厂商连接时会自动同步；也可手动填写厂商提供的模型 ID。"
                       : "保存厂商的 API 地址和密钥后，即可获取模型。"}
                   </p>
                 </div>
@@ -216,6 +228,7 @@ export function PurposeModelPicker({
                     disabled={Boolean(busy)}
                     onClick={() => {
                       setManual(!manual);
+                      if (!manual) setManualVendor(selectedVendorId);
                       setError("");
                     }}
                   >

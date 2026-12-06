@@ -7,7 +7,10 @@
   min-width: 0;
 }
 .project-heading-compact {
+  display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
   min-height: 46px;
 }
 .project-heading-compact h1 {
@@ -22,70 +25,67 @@
 .project-overview-header .project-failure-notice {
   margin-top: 9px;
 }
-.project-overview-header .job-banner {
-  margin-top: 9px;
-}
-.project-dual-workspace {
-  position: relative;
-  clear: both;
-  margin-top: 14px;
-}
 .story-outline-summary {
-  padding: 13px 15px;
-  border: 1px solid #e9e9e9;
-  border-radius: 10px;
-  background: #fcfcfc;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 .story-outline-summary > span,
 .story-section-label > span {
-  color: #838383;
-  font-size: 9px;
+  color: var(--foreground);
+  font-size: var(--text-body);
   font-weight: 650;
 }
 .story-outline-summary > p {
   margin: 7px 0 0;
-  color: #5b5b5b;
-  font: 500 13px/1.75 var(--serif);
+  color: var(--label-secondary);
+  font: 500 13px/1.65 var(--sans);
   white-space: pre-wrap;
 }
 .season-arc-section {
   margin-top: 11px;
-  padding: 13px 15px;
-  border: 1px solid #e9e9e9;
-  border-radius: 10px;
-  background: #fff;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 .story-section-label {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 10px;
+  margin-bottom: 10px;
+  font-size: var(--text-title);
+  font-weight: 650;
+  letter-spacing: -0.02em;
 }
 .story-section-label small {
-  color: #a2a2a2;
-  font-size: 8px;
+  color: var(--label-tertiary);
+  font-size: var(--text-caption);
+  font-weight: 450;
 }
 .season-arc-section > p {
   margin: 8px 0 0;
-  color: #6f6f6f;
-  font-size: 10px;
-  line-height: 1.8;
+  color: var(--label-secondary);
+  font-size: var(--text-body);
+  line-height: 1.65;
   white-space: pre-wrap;
 }
 .story-world-details {
   margin-top: 9px;
   padding: 0 13px;
-  border: 1px solid #ebebeb;
+  border: 1px solid var(--border);
   border-radius: 9px;
-  background: #fff;
+  background: var(--card);
 }
 .story-world-details > .ui-collapsible-trigger {
   display: flex;
   min-height: 38px;
   align-items: center;
   gap: 8px;
-  color: #737373;
-  font-size: 9px;
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
   cursor: pointer;
   list-style: none;
 }
@@ -94,8 +94,8 @@
 }
 .story-world-details > .ui-collapsible-trigger small {
   margin-left: auto;
-  color: #a7a7a7;
-  font-size: 8px;
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
 }
 .story-world-details[data-state="open"] > .ui-collapsible-trigger > svg {
   transform: rotate(90deg);
@@ -105,26 +105,112 @@
 }
 .story-world-details p {
   margin: 7px 0 0;
-  color: #818181;
-  font-size: 9px;
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
   line-height: 1.7;
   white-space: pre-wrap;
 }
 .story-world-details p b {
   display: inline-block;
   margin-right: 7px;
-  color: #6e6e6e;
+  color: var(--muted-foreground);
+}
+.story-bible-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 14px;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+.story-bible-field {
+  display: flex;
+  min-width: 0;
+  height: 100%;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px 18px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--fill-secondary);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--separator) 55%, transparent);
+  overflow: visible;
+}
+.story-bible-field:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.story-bible-field-header {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+.story-bible-field-header h3 {
+  min-width: 0;
+  margin: 0;
+  color: var(--foreground);
+  font-size: var(--text-body);
+  font-weight: 650;
+  line-height: 1.35;
+}
+.story-bible-field-actions,
+.story-bible-edit-actions {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+}
+.story-bible-field-actions .ui-button-size-sm {
+  min-height: 28px;
+  gap: 5px;
+  padding-inline: 8px;
+  color: var(--label-secondary);
+  font-size: var(--text-caption);
+  font-weight: 550;
+}
+.story-bible-field-actions .ui-button-size-icon,
+.story-bible-edit-actions .ui-button-size-icon {
+  width: 28px;
+  height: 28px;
+  color: var(--label-tertiary);
+}
+.story-bible-field > p {
+  flex: 1 1 auto;
+  margin: 0;
+  color: var(--foreground);
+  font-size: var(--text-body);
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: visible;
+}
+.story-bible-field > p.is-empty {
+  color: var(--label-tertiary);
+}
+.story-bible-field-editor {
+  width: 100%;
+  min-height: 120px;
+  flex: 1 1 auto;
+  resize: vertical;
+  font-size: var(--text-body);
+  line-height: 1.65;
+}
+.story-bible-edit-actions .ui-button-default {
+  min-height: 30px;
+  gap: 5px;
+  padding-inline: 10px;
+  font-size: var(--text-body);
 }
 .project-workbench-body .story-plan-card {
   padding: 15px;
 }
-.project-workbench-body .story-plan-heading {
-  margin-bottom: 12px;
-}
-.project-workbench-body .story-plan-heading h2 {
-  font-size: 19px;
-}
+
 .project-workbench-body .episode-outline-section {
+  margin-top: 12px;
   padding: 15px;
 }
 .project-workbench-body .episode-outline-heading {
@@ -149,10 +235,18 @@
     margin-top: 10px;
   }
   .project-overview-header .project-meta-row > span {
-    font-size: 9px;
+    font-size: var(--text-caption);
   }
   .project-overview-header .project-failure-notice {
     margin-top: 8px;
+  }
+}
+@media (max-width: 1100px) {
+  .story-bible-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .story-bible-field:last-child:nth-child(odd) {
+    grid-column: auto;
   }
 }
 @media (max-width: 480px) {
@@ -169,5 +263,11 @@
     align-items: flex-start;
     flex-direction: column;
     gap: 4px;
+  }
+  .story-bible-field {
+    padding: 14px 16px 16px;
+  }
+  .story-bible-field-header h3 {
+    font-size: var(--text-body);
   }
 }

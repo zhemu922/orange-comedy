@@ -1,32 +1,24 @@
-/* Final isolation layer for the embedded model center.  The legacy settings
- * route has its own grid and viewport rules; those rules must never control
- * the copy rendered inside the studio content column. */
+/* Embedded model center: keep studio column layout with higher-specificity
+ * selectors instead of override wars. */
 .model-settings-embedded,
 .model-settings-embedded * {
   box-sizing: border-box;
 }
 .model-settings-embedded {
   display: block;
-  width: 100% !important;
-  max-width: none !important;
+  width: 100%;
+  max-width: none;
   height: auto;
-  min-height: 0 !important;
+  min-height: 0;
   overflow: visible;
-  background: transparent !important;
+  background: transparent;
 }
 .model-settings-embedded > .model-settings-main {
   display: block;
-  width: 100% !important;
-  height: auto;
-  min-height: 0 !important;
-  overflow: visible;
-}
-.model-settings-embedded > .model-settings-main > .model-page-content {
-  display: block;
   width: 100%;
-  max-width: none;
-  margin: 0;
-  padding: 22px 0 52px;
+  height: auto;
+  min-height: 0;
+  overflow: visible;
 }
 /* Carry the available height down to the catalog without viewport estimates. */
 .model-settings-embedded:has(.model-catalog-page),
@@ -56,16 +48,6 @@
   max-width: none;
   min-width: 0;
 }
-.model-settings-embedded .model-page-title-row {
-  display: flex;
-  justify-content: space-between;
-  margin: 0 0 20px !important;
-  padding: 0 !important;
-}
-.model-settings-embedded .model-page-title-row h1 {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-}
 .model-settings-embedded .catalog-toolbar,
 .model-settings-embedded .error-logs-toolbar,
 .model-settings-embedded .vendor-form,
@@ -75,13 +57,6 @@
   width: 100%;
   max-width: none;
   min-width: 0;
-}
-.model-settings-embedded .catalog-filter-bar {
-  width: 100%;
-  min-width: 0;
-}
-.model-settings-embedded .catalog-model-row {
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
 }
 .model-settings-embedded .catalog-model-main > div,
 .model-settings-embedded .catalog-model-main b,
@@ -95,6 +70,49 @@
 .model-settings-embedded .error-log-item p {
   white-space: pre-wrap;
 }
+.model-settings-embedded .vendor-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.model-settings-embedded .catalog-toolbar,
+.model-settings-embedded .error-logs-toolbar {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 13px 16px;
+  border-radius: 14px;
+}
+.model-settings-embedded .assignment-card {
+  padding: 15px;
+  border-radius: 12px;
+}
+.model-settings-embedded .catalog-model-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  padding: 12px 14px;
+}
+.model-settings-embedded .catalog-add-model {
+  padding: 11px 13px;
+  border-radius: 12px;
+}
+.model-settings-embedded .privacy-note {
+  padding: 9px 11px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.model-settings-embedded .model-page-footer {
+  margin-top: 14px;
+  padding: 0 2px 8px;
+}
+.model-settings-embedded .catalog-filter-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 0.4fr);
+  width: 100%;
+  min-width: 0;
+}
 
 @media (max-width: 1080px) {
   .model-settings-embedded .catalog-model-row {
@@ -103,10 +121,6 @@
 }
 
 @media (max-width: 780px) {
-  .model-settings-embedded > .model-settings-main > .model-page-content {
-    width: 100%;
-    padding: 18px 0 42px;
-  }
   .model-settings-embedded .model-page-title-row {
     display: block;
   }
@@ -116,11 +130,14 @@
   }
   .model-settings-embedded .catalog-model-row {
     grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
+    gap: 11px;
+    padding: 15px;
   }
   .model-settings-embedded .catalog-toolbar,
   .model-settings-embedded .error-logs-toolbar {
+    align-items: stretch;
     flex-direction: column;
+    padding: 15px;
   }
   .model-settings-embedded .catalog-toolbar > div:last-child,
   .model-settings-embedded .error-logs-toolbar > div:last-child {

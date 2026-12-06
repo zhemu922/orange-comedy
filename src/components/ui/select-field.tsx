@@ -16,12 +16,14 @@ export default function SelectField({
   options,
   onChange,
   disabled = false,
+  contentClassName = "",
 }: {
   label: string;
   value: string;
   options: SelectOption[];
   onChange: (value: string) => void;
   disabled?: boolean;
+  contentClassName?: string;
 }) {
   return (
     <div className="ui-select-field">
@@ -30,7 +32,7 @@ export default function SelectField({
         <SelectTrigger className="ui-select-field-trigger" aria-label={label}>
           <SelectValue placeholder="请选择" />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent className={contentClassName}>
           {options.map((option) => (
             <SelectItem key={option.value} value={option.value}>
               {option.label}

@@ -6,8 +6,8 @@ import { useModelSettingsState } from "./use-model-settings-state";
 import { useVendorActions } from "./use-vendor-actions";
 export function useModelSettings(options: ModelSettingsOptions) {
   const state = useModelSettingsState(options);
-  const vendor = useVendorActions(state);
   const catalog = useCatalogActions(state);
+  const vendor = useVendorActions(state, catalog.syncVendorCatalog);
   const assignment = useAssignmentActions(state);
   return { ...state, ...vendor, ...catalog, ...assignment };
 }

@@ -152,7 +152,7 @@
   align-items: center;
   gap: 5px;
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: var(--text-body);
 }
 
 .creative-session-kind {
@@ -168,12 +168,12 @@
 
 .creative-session-kind.is-draft {
   background: color-mix(in srgb, #eab308 12%, var(--background));
-  color: #a16207;
+  color: var(--status-warning);
 }
 
 .creative-session-kind.is-project {
   background: color-mix(in srgb, #22c55e 10%, var(--background));
-  color: #15803d;
+  color: var(--status-success);
 }
 
 .creative-session-card h2 {
@@ -199,7 +199,7 @@
 
 .creative-session-card small {
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: var(--text-body);
 }
 
 .creative-session-card > .ui-button {

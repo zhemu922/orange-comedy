@@ -45,10 +45,10 @@ test("project creation and initial queued job commit or roll back together", asy
     const projectSession = repository.getCreationSession(projectSessionId);
     assert.equal(projectSession.conversationType, "project");
     assert.equal(projectSession.messages.length, 2);
+    // Project dialogue is project-scoped; nested project sessions are not listed in the sidebar feed.
     assert.equal(
-      repository.listCreativeSessions().find((session) => session.id === projectSessionId)
-        .projectTitle,
-      "事务测试",
+      repository.listCreativeSessions().some((session) => session.id === projectSessionId),
+      false,
     );
 
     const secondProjectSessionId = "e64cd709-e286-4d33-a143-b9e2b58b88ca";
@@ -85,7 +85,7 @@ test("project creation and initial queued job commit or roll back together", asy
       repository
         .listCreativeSessions()
         .filter((session) => session.projectId === created.project.id).length,
-      1,
+      0,
     );
 
     repository.db

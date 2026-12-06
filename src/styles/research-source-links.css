@@ -1,8 +1,8 @@
 .creative-chat-source-links {
   display: inline-flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 3px;
+  align-items: center;
+  gap: 4px;
   margin-left: 6px;
   vertical-align: baseline;
 }
@@ -10,49 +10,56 @@
 .creative-chat-source-links a {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 1px 4px;
-  border-radius: 4px;
-  color: var(--muted-foreground);
-  font-size: 10px;
-  line-height: 1.4;
-  text-decoration: underline dotted;
-  text-underline-offset: 2px;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in oklch, oklch(0.55 0.16 45) 10%, transparent);
+  color: oklch(0.42 0.14 45);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  line-height: 1.35;
+  text-decoration: none;
   transition:
     color 140ms ease,
     background-color 140ms ease;
 }
 
 .creative-chat-source-links a:hover {
-  background: var(--accent);
-  color: var(--primary);
+  background: color-mix(in oklch, oklch(0.55 0.16 45) 16%, transparent);
+  color: oklch(0.36 0.15 45);
 }
 
 .creative-chat-source-links a:focus-visible {
-  border-radius: 4px;
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 
 .creative-chat-inline-source {
-  display: inline-flex;
-  align-items: center;
-  margin-inline: 3px;
-  color: var(--muted-foreground);
-  font-size: 0.72em;
-  line-height: 1.2;
-  text-decoration: underline dotted;
-  text-underline-offset: 2px;
-  vertical-align: super;
-  transition: color 140ms ease;
+  display: inline;
+  margin-inline: 0.2em;
+  padding: 0.05em 0.35em;
+  border-radius: 5px;
+  background: color-mix(in oklch, oklch(0.55 0.16 45) 12%, transparent);
+  color: oklch(0.42 0.14 45);
+  font-size: 0.92em;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: inherit;
+  text-decoration: none;
+  vertical-align: baseline;
+  white-space: nowrap;
+  transition:
+    color 140ms ease,
+    background-color 140ms ease;
 }
 
 .creative-chat-inline-source:hover {
-  color: var(--primary);
+  background: color-mix(in oklch, oklch(0.55 0.16 45) 18%, transparent);
+  color: oklch(0.34 0.15 45);
 }
 
 .creative-chat-inline-source:focus-visible {
-  border-radius: 3px;
+  border-radius: 5px;
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }

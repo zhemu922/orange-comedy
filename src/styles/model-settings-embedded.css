@@ -6,6 +6,10 @@
  * vendor, catalog, assignment and log views do not inherit competing page
  * layouts from the old standalone route.
  */
+.model-settings-embedded .model-settings-sidebar,
+.model-settings-embedded .model-page-topbar {
+  display: none;
+}
 .model-settings-embedded .model-settings-main {
   width: 100%;
   min-width: 0;
@@ -13,52 +17,16 @@
 }
 .model-settings-embedded .model-page-content {
   width: 100%;
-  max-width: 1320px;
-  margin: 0 auto;
-  padding: 24px 0 52px;
-}
-.model-settings-embedded .model-page-title-row {
-  align-items: flex-start;
-  gap: 20px;
-  margin: 0 0 22px;
-  padding: 0 !important;
+  max-width: none;
+  margin: 0;
+  padding: 0;
 }
 .model-settings-embedded .model-page-title-row > div:first-child {
   min-width: 0;
 }
-.model-settings-embedded .model-page-title-row h1 {
-  margin: 8px 0 7px;
-  font-size: clamp(27px, 3vw, 38px);
-  letter-spacing: -0.7px;
-}
-.model-settings-embedded .model-page-title-row p {
-  max-width: 720px;
-  margin: 0;
-  line-height: 1.7;
-}
-.model-settings-embedded .model-page-connection-summary {
-  flex: 0 0 auto;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  padding-top: 7px;
-}
+
 .model-settings-embedded .settings-alert {
   margin: 0 0 14px;
-}
-.model-settings-embedded .model-catalog-page,
-.model-settings-embedded .error-logs-panel,
-.model-settings-embedded .vendor-detail-view,
-.model-settings-embedded .assignments-body {
-  min-width: 0;
-  gap: 14px;
-}
-.model-settings-embedded .vendor-overview {
-  min-width: 0;
-}
-.model-settings-embedded .catalog-toolbar,
-.model-settings-embedded .error-logs-toolbar {
-  align-items: flex-start;
-  min-width: 0;
 }
 .model-settings-embedded .catalog-toolbar > div:first-child,
 .model-settings-embedded .error-logs-toolbar > div:first-child {
@@ -87,9 +55,9 @@
 }
 .model-settings-embedded .assignments-body {
   padding: 20px;
-  border: 1px solid #e6e6e6;
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: #fff;
+  background: var(--card);
   box-shadow: none;
 }
 .model-settings-embedded .assignment-fields {
@@ -99,33 +67,13 @@
 .model-settings-embedded .assignment-fields .settings-field {
   min-width: min(100%, 320px);
 }
-.model-settings-embedded .catalog-filter-bar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(220px, 0.4fr);
-  min-width: 0;
-}
-.model-settings-embedded .catalog-search-control,
-.model-settings-embedded .catalog-select {
-  min-width: 0;
-}
 .model-settings-embedded .catalog-model-list,
 .model-settings-embedded .error-log-list {
-  min-width: 0;
-}
-.model-settings-embedded .catalog-model-row {
   min-width: 0;
 }
 .model-settings-embedded .catalog-model-main,
 .model-settings-embedded .catalog-capabilities {
   min-width: 0;
-}
-.model-settings-embedded .catalog-save-footer,
-.model-settings-embedded .vendor-save-bar {
-  max-width: 100%;
-}
-.model-settings-embedded .model-page-footer {
-  margin-top: 20px;
-  padding: 0 2px 14px;
 }
 
 @media (max-width: 920px) {

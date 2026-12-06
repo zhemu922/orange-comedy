@@ -17,10 +17,11 @@
 @import "../styles/chat-activity.css";
 @import "../styles/project-conversation-panel.css";
 @import "../styles/model-settings-embedded-detail.css";
-@import "../styles/project-home-responsive.css";
+@import "../styles/project-home.css";
 @import "../styles/model-settings-embedded-isolation.css";
 @import "../styles/creation-story-flow.css";
 @import "../styles/chat.css";
+@import "../styles/chat-assistant.css";
 @import "../styles/project-workbench.css";
 @import "../styles/project-conversation.css";
 @import "../styles/project-identity.css";
@@ -28,8 +29,11 @@
 @import "../styles/project-scroll.css";
 @import "../styles/project-assets.css";
 @import "../styles/workspace-text.css";
+@import "../styles/workspace-image.css";
+@import "../styles/workspace-video.css";
 @import "../styles/episode-outlines.css";
 @import "../styles/character-archive.css";
+@import "../styles/skills.css";
 @import "../styles/conversation-layout.css";
 @import "../styles/access.css";
 @import "../styles/ui.css";
@@ -38,6 +42,9 @@
 @import "../styles/model-layout.css";
 @import "../styles/status.css";
 @import "../styles/workspace-layout.css";
+@import "../styles/workspace-sidebar.css";
+@import "../styles/workspace-loading.css";
+@import "../styles/creation-home.css";
 @import "../styles/research-source-links.css";
 @import "../styles/creative-sessions.css";
 @import "../styles/workspace-menu.css";

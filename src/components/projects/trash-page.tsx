@@ -1,5 +1,5 @@
 "use client";
-import { TrashWorkspace } from "@/components/projects/components/trash-workspace";
+import { TrashWorkspace } from "@/components/projects/trash-workspace";
 import { useWorkspaceActions } from "@/components/workspace/use-workspace-actions";
 import { useWorkspace } from "@/components/workspace/workspace-provider";
 import { workspacePaths } from "@/lib/workspace-routes";

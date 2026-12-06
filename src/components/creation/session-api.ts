@@ -1,7 +1,7 @@
 import type { ChatMessage } from "@/components/chat/chat-types";
 import { api } from "@/components/client-api";
 import { creationPresets, type CreationPresetId } from "@/components/creation/creation-presets";
-import type { CreationSessionRecord, ProjectRecord } from "@/lib/types";
+import type { CreationSessionRecord } from "@/lib/types";
 export async function createCreativeSession(preset?: CreationPresetId) {
   const selected = creationPresets.find((item) => item.id === preset);
   const greeting: ChatMessage = {
@@ -19,23 +19,6 @@ export async function createCreativeSession(preset?: CreationPresetId) {
       id: window.crypto.randomUUID(),
       presetId: preset ?? null,
       currentDraft: null,
-      greeting,
-    }),
-  });
-  return session;
-}
-export async function createProjectDiscussion(project: Pick<ProjectRecord, "id" | "title">) {
-  const greeting: ChatMessage = {
-    role: "assistant",
-    text: `继续讨论「${project.title}」。这是一条独立的项目会话，你可以在这里调整故事、角色、分集或制作方向；其他会话和已保存内容会保留。`,
-    quickReplies: ["帮我梳理当前故事的问题", "我想调整一个角色", "我想调整分集节奏"],
-  };
-  const { session } = await api<{ session: CreationSessionRecord }>("/api/creative-chat/session", {
-    method: "POST",
-    body: JSON.stringify({
-      id: window.crypto.randomUUID(),
-      conversationType: "project",
-      projectId: project.id,
       greeting,
     }),
   });

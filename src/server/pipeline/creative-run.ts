@@ -24,7 +24,6 @@ import {
   MIN_SHOT_DURATION_SECONDS,
   maxShotsForEpisode,
 } from "@/lib/production-limits";
-import { creativeSkills, getCreativeSkill } from "@/lib/skills";
 import { storyboardBatchDuration } from "@/lib/storyboard-timing";
 import type { ProjectRecord } from "@/lib/types";
 
@@ -33,7 +32,7 @@ import { saveCreativeCheckpoint } from "./creative-checkpoint";
 import { runContinuityReview } from "./continuity-review";
 import { recordTool } from "./pipeline-progress";
 import { writeEpisodeScript } from "./screenwriting";
-import { executeSkill } from "./skill-execution";
+import { executeSkill, matchedPipelineSkill } from "./skill-execution";
 import { generateStoryboardBatch, splitStoryboardScript, storyboardScriptHash } from "./storyboard";
 
 export async function runCreativePipeline(projectId: string, jobId: string): Promise<void> {
@@ -51,10 +50,12 @@ export async function runCreativePipeline(projectId: string, jobId: string): Pro
     const model = getModelProfile("text");
     if (!isTextProviderConfigured() || !model?.apiKey || !model.model)
       throw new Error("尚未启用文本模型；请先在「模型与工具」中配置并测试连接。");
-    const activeSkills = new Map(
-      creativeSkills.map((skill) => [skill.id, getCreativeSkill(skill.id)]),
-    );
     const projectForAgents = { ...project, generationMode: "ai" } as ProjectRecord;
+    const skillStory = () => matchedPipelineSkill("story-architecture", project);
+    const skillCharacters = () => matchedPipelineSkill("character-design", project);
+    const skillScript = () => matchedPipelineSkill("screenwriting", project, { field: "script" });
+    const skillBoard = () => matchedPipelineSkill("storyboard", project, { field: "still video" });
+    const skillReview = () => matchedPipelineSkill("continuity-review", project);
     updateProject(projectId, { status: "generating", generationMode: "ai", review: null });
 
     setJobProgress(jobId, {
@@ -80,7 +81,7 @@ export async function runCreativePipeline(projectId: string, jobId: string): Pro
         creativeBrief: project.creativeBrief,
       },
       model,
-      activeSkills.get("story-architecture"),
+      skillStory(),
     );
     const foundation = normalizeStoryPlan(foundationRaw, projectForAgents, {
       requireEpisodeOutlines: false,
@@ -140,7 +141,7 @@ export async function runCreativePipeline(projectId: string, jobId: string): Pro
           targetDuration: project.targetDuration,
         },
         model,
-        activeSkills.get("story-architecture"),
+        skillStory(),
       );
       if (!Array.isArray(episodeRaw.episodes) || episodeRaw.episodes.length !== 1)
         throw new Error(`第 ${episodeNumber} 集大纲返回数量不正确，要求恰好一集。`);
@@ -161,8 +162,8 @@ export async function runCreativePipeline(projectId: string, jobId: string): Pro
         stage: "story_architect",
         progress,
         message: `已保存第 ${episodeNumber}/${project.episodeCount} 集大纲`,
-        agentName: activeSkills.get("story-architecture")?.agent,
-        skillId: activeSkills.get("story-architecture")?.id,
+        agentName: skillStory().agent,
+        skillId: skillStory().id,
         toolName: "sqlite.persist_episode_outline",
       });
     }
@@ -201,7 +202,7 @@ export async function runCreativePipeline(projectId: string, jobId: string): Pro
         genre: project.genre,
       },
       model,
-      activeSkills.get("character-design"),
+      skillCharacters(),
     );
     const designedPlan = normalizeStoryPlan(
       {
@@ -253,7 +254,7 @@ export async function runCreativePipeline(projectId: string, jobId: string): Pro
         characters: plan.characters,
         previousEpisodeEnds,
         model,
-        skill: activeSkills.get("screenwriting"),
+        skill: skillScript(),
       });
       completedScripts += 1;
       episodeScriptsCheckpoint.set(episode.number, script);
@@ -261,7 +262,7 @@ export async function runCreativePipeline(projectId: string, jobId: string): Pro
       if (!savedEpisode) throw new Error(`找不到第 ${episode.number} 集，无法保存剧本。`);
       updateEpisodeScript(savedEpisode.id, script);
       const progress = 30 + Math.round((completedScripts / plan.episodes.length) * 20);
-      const activeScreenwriter = activeSkills.get("screenwriting")!;
+      const activeScreenwriter = skillScript();
       setJobProgress(jobId, {
         status: "running",
         stage: "screenwriter",
@@ -303,6 +304,7 @@ export async function runCreativePipeline(projectId: string, jobId: string): Pro
           batchIndex,
           project.targetDuration,
           episodeShots.reduce((sum, shot) => sum + shot.duration, 0),
+          episode.number,
         );
         const progress =
           65 + Math.floor(((index + batchIndex / batches.length) / episodeScripts.length) * 19);
@@ -311,8 +313,8 @@ export async function runCreativePipeline(projectId: string, jobId: string): Pro
           stage: "storyboard_director",
           progress,
           message: `正在生成第 ${episode.number} 集分镜（片段 ${batchIndex + 1}/${batches.length}）`,
-          agentName: activeSkills.get("storyboard")?.agent,
-          skillId: activeSkills.get("storyboard")?.id,
+          agentName: skillBoard().agent,
+          skillId: skillBoard().id,
           toolName: "llm.chat.completions",
           provider: `${model.name} · ${model.model}`,
           detail: `本次仅处理约 ${batch.script.length} 字剧本，降低单次模型响应规模；已完成 ${episodeShots.length} 镜。`,
@@ -330,7 +332,7 @@ export async function runCreativePipeline(projectId: string, jobId: string): Pro
           jobId,
           progress,
           model,
-          skill: activeSkills.get("storyboard")!,
+          skill: skillBoard(),
         });
         const shotDurationTotal = [...episodeShots, ...normalized].reduce(
           (sum, shot) => sum + shot.duration,
@@ -349,7 +351,7 @@ export async function runCreativePipeline(projectId: string, jobId: string): Pro
           ...shot,
           number: nextNumber + shotIndex,
         }));
-        const activeStoryboard = activeSkills.get("storyboard")!;
+        const activeStoryboard = skillBoard();
         saveStoryboardBatch(projectId, jobId, newShots, {
           progress,
           message: `已保存第 ${episode.number} 集分镜片段 ${batchIndex + 1}/${batches.length}`,
@@ -361,7 +363,7 @@ export async function runCreativePipeline(projectId: string, jobId: string): Pro
         });
         episodeShots.push(...newShots);
       }
-      const activeStoryboard = activeSkills.get("storyboard")!;
+      const activeStoryboard = skillBoard();
       setJobProgress(jobId, {
         status: "running",
         stage: "storyboard_director",
@@ -400,7 +402,7 @@ export async function runCreativePipeline(projectId: string, jobId: string): Pro
         shots: allShots,
       },
       model,
-      activeSkills.get("continuity-review")!,
+      skillReview(),
     );
     updateProject(projectId, { status: "ready", review });
     recordTool(

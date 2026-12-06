@@ -1,9 +1,9 @@
 import { authorizeApiRequest } from "@/lib/access-auth";
 import { NextResponse } from "next/server";
-import { getProject, setJobProgress } from "@/lib/database";
-import { queueImageJob } from "@/lib/media-jobs";
-import { wakePersistentTaskQueue } from "@/lib/task-queue";
+import { getProject } from "@/lib/database";
+import { queueAssetImageJob } from "@/lib/media-jobs";
 import { getModelProfile } from "@/lib/model-settings";
+import { wakePersistentTaskQueue } from "@/lib/task-queue";
 
 export const runtime = "nodejs";
 
@@ -28,14 +28,11 @@ export async function POST(
       },
       { status: 409 },
     );
-  const jobId = queueImageJob(id, "shot_image", shotId);
-  setJobProgress(jobId, {
-    status: "queued",
-    stage: "queued",
-    progress: 0,
+  const jobId = queueAssetImageJob({
+    projectId: id,
+    kind: "shot_image",
+    assetId: shotId,
     message: `排队生成分镜关键帧：${shot.sceneTitle}`,
-    toolName: "sqlite.enqueue_media_job",
-    provider: "SQLite 持久化任务队列",
   });
   wakePersistentTaskQueue();
   return NextResponse.json({ jobId }, { status: 202 });

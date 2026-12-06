@@ -1,9 +1,15 @@
 import {
+  characterEditableFields,
+  episodeEditableFields,
+  fieldRevisionMaxLength,
   isAssetKind,
   isEditableAssetField,
-  fieldRevisionMaxLength,
+  shotEditableFields,
   type AssetKind,
 } from "./asset-edit-fields";
+import { creativeSkills, type CreativeSkillId } from "./skill-catalog";
+import type { CharacterRecord, EpisodeRecord, ShotRecord } from "./types";
+import { MAX_STORYBOARD_SHOT_SECONDS, MIN_STORYBOARD_SHOT_SECONDS } from "./storyboard-timing";
 export type CreateProjectInput = {
   title: string;
   direction: string;
@@ -289,6 +295,8 @@ export type FieldRevisionInput = {
   instruction: string;
   currentValue: string;
   retry: boolean;
+  vendorId?: string;
+  modelId?: string;
 };
 export function parseFieldRevisionInput(value: unknown): ValidationResult<FieldRevisionInput> {
   if (!isRecord(value)) return { ok: false, error: "请求内容必须是 JSON 对象。" };
@@ -304,10 +312,290 @@ export function parseFieldRevisionInput(value: unknown): ValidationResult<FieldR
   const currentValue = typeof value.currentValue === "string" ? value.currentValue : "";
   const max = fieldRevisionMaxLength(kind, field);
   if (currentValue.length > max) return { ok: false, error: `当前内容超过 ${max} 字符限制。` };
+  const vendorId =
+    typeof value.vendorId === "string" && value.vendorId.trim() ? value.vendorId.trim() : undefined;
+  const modelId =
+    typeof value.modelId === "string" && value.modelId.trim()
+      ? value.modelId.trim().slice(0, 200)
+      : undefined;
+  if ((vendorId && !modelId) || (!vendorId && modelId)) {
+    return { ok: false, error: "指定调整模型时需同时提供厂商与模型编号。" };
+  }
+  if (vendorId && vendorId.length > 200) return { ok: false, error: "厂商编号无效。" };
   return {
     ok: true,
-    data: { kind, field, assetId, instruction, currentValue, retry: value.retry === true },
+    data: {
+      kind,
+      field,
+      assetId,
+      instruction,
+      currentValue,
+      retry: value.retry === true,
+      ...(vendorId && modelId ? { vendorId, modelId } : {}),
+    },
   };
+}
+
+export type ShotPatchInput = Partial<Pick<ShotRecord, (typeof shotEditableFields)[number]>>;
+export type CharacterPatchInput = Partial<
+  Pick<CharacterRecord, (typeof characterEditableFields)[number]>
+>;
+
+export type ShotReviseInput = {
+  instruction: string;
+  currentShot: Partial<Record<(typeof shotEditableFields)[number], string | number>>;
+};
+
+export type CharacterReviseInput = {
+  instruction: string;
+  currentCharacter: Partial<Record<(typeof characterEditableFields)[number], string>>;
+};
+
+export type EpisodePatchInput = Partial<
+  Pick<EpisodeRecord, (typeof episodeEditableFields)[number]>
+>;
+
+export type EpisodeReviseInput = {
+  instruction: string;
+  currentScript?: string;
+};
+
+function parseInstruction(value: unknown): ValidationResult<string> {
+  const instruction = typeof value === "string" ? value.trim() : "";
+  if (instruction.length < 4 || instruction.length > 4000)
+    return { ok: false, error: "请写下具体调整要求（4–4000 字）。" };
+  return { ok: true, data: instruction };
+}
+
+export function parseShotPatchInput(value: unknown): ValidationResult<ShotPatchInput> {
+  if (!isRecord(value)) return { ok: false, error: "请求内容必须是 JSON 对象。" };
+  if (!shotEditableFields.some((field) => field in value))
+    return { ok: false, error: "没有可保存的分镜修改。" };
+  const patch: ShotPatchInput = {};
+  for (const field of shotEditableFields) {
+    const fieldValue = value[field];
+    if (fieldValue === undefined) continue;
+    if (field === "duration") {
+      if (
+        typeof fieldValue !== "number" ||
+        !Number.isFinite(fieldValue) ||
+        fieldValue < MIN_STORYBOARD_SHOT_SECONDS ||
+        fieldValue > MAX_STORYBOARD_SHOT_SECONDS
+      ) {
+        return {
+          ok: false,
+          error: `镜头时长需在 ${MIN_STORYBOARD_SHOT_SECONDS}–${MAX_STORYBOARD_SHOT_SECONDS} 秒之间。`,
+        };
+      }
+      patch.duration = Math.round(fieldValue);
+      continue;
+    }
+    if (typeof fieldValue !== "string" || fieldValue.length > 5_000)
+      return { ok: false, error: "分镜字段必须是 5000 字以内的文本。" };
+    Object.assign(patch, { [field]: fieldValue.trim() });
+  }
+  return { ok: true, data: patch };
+}
+
+export function parseShotReviseInput(value: unknown): ValidationResult<ShotReviseInput> {
+  if (!isRecord(value)) return { ok: false, error: "请求内容必须是 JSON 对象。" };
+  if (value.action !== "revise") return { ok: false, error: "请写下具体调整要求（4–4000 字）。" };
+  const instruction = parseInstruction(value.instruction);
+  if (!instruction.ok) return instruction;
+  const currentShotSource = isRecord(value.currentShot) ? value.currentShot : {};
+  const currentShot: ShotReviseInput["currentShot"] = {};
+  for (const field of shotEditableFields) {
+    const fieldValue = currentShotSource[field];
+    if (field === "duration") {
+      if (typeof fieldValue === "number" && Number.isFinite(fieldValue)) {
+        currentShot.duration = Math.min(
+          MAX_STORYBOARD_SHOT_SECONDS,
+          Math.max(MIN_STORYBOARD_SHOT_SECONDS, fieldValue),
+        );
+      }
+      continue;
+    }
+    if (typeof fieldValue === "string") currentShot[field] = fieldValue.slice(0, 5_000);
+  }
+  return { ok: true, data: { instruction: instruction.data, currentShot } };
+}
+
+export function parseCharacterPatchInput(value: unknown): ValidationResult<CharacterPatchInput> {
+  if (!isRecord(value)) return { ok: false, error: "请求内容必须是 JSON 对象。" };
+  if (!characterEditableFields.some((field) => field in value))
+    return { ok: false, error: "没有可保存的人物修改。" };
+  const patch: CharacterPatchInput = {};
+  for (const field of characterEditableFields) {
+    const fieldValue = value[field];
+    if (fieldValue === undefined) continue;
+    if (typeof fieldValue !== "string" || fieldValue.length > 5_000)
+      return { ok: false, error: "人物字段必须是 5000 字以内的文本。" };
+    patch[field] = fieldValue.trim();
+  }
+  if (patch.name !== undefined && !patch.name) return { ok: false, error: "人物名称不能为空。" };
+  return { ok: true, data: patch };
+}
+
+export function parseCharacterReviseInput(value: unknown): ValidationResult<CharacterReviseInput> {
+  if (!isRecord(value)) return { ok: false, error: "请求内容必须是 JSON 对象。" };
+  if (value.action !== "revise") return { ok: false, error: "请写下具体调整要求（4–4000 字）。" };
+  const instruction = parseInstruction(value.instruction);
+  if (!instruction.ok) return instruction;
+  const currentCharacterSource = isRecord(value.currentCharacter) ? value.currentCharacter : {};
+  const currentCharacter: CharacterReviseInput["currentCharacter"] = {};
+  for (const field of characterEditableFields) {
+    const fieldValue = currentCharacterSource[field];
+    if (typeof fieldValue === "string") currentCharacter[field] = fieldValue.slice(0, 5_000);
+  }
+  return { ok: true, data: { instruction: instruction.data, currentCharacter } };
+}
+
+export function parseEpisodePatchInput(value: unknown): ValidationResult<EpisodePatchInput> {
+  if (!isRecord(value)) return { ok: false, error: "请求内容必须是 JSON 对象。" };
+  if (!episodeEditableFields.some((field) => field in value))
+    return { ok: false, error: "请至少提供一个需要保存的分集字段" };
+  const patch: EpisodePatchInput = {};
+  for (const field of episodeEditableFields) {
+    const fieldValue = value[field];
+    if (fieldValue === undefined) continue;
+    const max = fieldRevisionMaxLength("episode", field);
+    if (typeof fieldValue !== "string" || fieldValue.length > max)
+      return { ok: false, error: `分集字段格式错误或超过 ${max} 字符限制` };
+    Object.assign(patch, { [field]: fieldValue });
+  }
+  return { ok: true, data: patch };
+}
+
+export function parseEpisodeReviseInput(value: unknown): ValidationResult<EpisodeReviseInput> {
+  if (!isRecord(value)) return { ok: false, error: "请求内容必须是 JSON 对象。" };
+  if (value.action !== "revise") return { ok: false, error: "请写下具体调整要求（4–4000 字）。" };
+  const instruction = parseInstruction(value.instruction);
+  if (!instruction.ok) return instruction;
+  const currentScript =
+    typeof value.currentScript === "string" ? value.currentScript.slice(0, 100_000) : undefined;
+  return { ok: true, data: { instruction: instruction.data, currentScript } };
+}
+
+export type ProjectStoryBibleInput = {
+  logline: string;
+  world: string;
+  seasonArc: string;
+  visualContract: string;
+  audience: string;
+};
+
+export type ProjectPatchInput =
+  | { kind: "trash" }
+  | { kind: "restore" }
+  | { kind: "delete-permanent" }
+  | { kind: "storyBible"; storyBible: ProjectStoryBibleInput }
+  | { kind: "title"; title: string };
+
+function parseBoundedString(value: unknown, name: string, max: number): ValidationResult<string> {
+  if (typeof value !== "string") return { ok: false, error: `${name}不能为空。` };
+  const result = value.trim();
+  if (!result || result.length > max)
+    return { ok: false, error: `${name}长度需为 1–${max} 个字符。` };
+  return { ok: true, data: result };
+}
+
+function parseOptionalStoryBibleField(value: unknown, max: number): string {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
+export function parseProjectPatchInput(value: unknown): ValidationResult<ProjectPatchInput> {
+  if (!isRecord(value)) return { ok: false, error: "请求内容必须是 JSON 对象。" };
+  if (value.action === "trash") return { ok: true, data: { kind: "trash" } };
+  if (value.action === "restore") return { ok: true, data: { kind: "restore" } };
+  if (value.action === "delete-permanent") return { ok: true, data: { kind: "delete-permanent" } };
+  if (value.storyBible !== undefined) {
+    if (!isRecord(value.storyBible)) return { ok: false, error: "故事圣经格式错误" };
+    return {
+      ok: true,
+      data: {
+        kind: "storyBible",
+        storyBible: {
+          logline: parseOptionalStoryBibleField(value.storyBible.logline, 4000),
+          world: parseOptionalStoryBibleField(value.storyBible.world, 8000),
+          seasonArc: parseOptionalStoryBibleField(value.storyBible.seasonArc, 8000),
+          visualContract: parseOptionalStoryBibleField(value.storyBible.visualContract, 4000),
+          audience: parseOptionalStoryBibleField(value.storyBible.audience, 1000),
+        },
+      },
+    };
+  }
+  if (typeof value.title !== "string" || !value.title.trim())
+    return { ok: false, error: "项目名称不能为空" };
+  return { ok: true, data: { kind: "title", title: value.title.trim().slice(0, 80) } };
+}
+
+const CREATIVE_SKILL_STAGE_IDS = new Set<string>(creativeSkills.map((stage) => stage.id));
+
+export type SkillFieldsInput = {
+  stageId: CreativeSkillId;
+  name: string;
+  agent: string;
+  description: string;
+  instructions: string;
+};
+
+export type SkillCommandInput =
+  | ({ action: "create" } & SkillFieldsInput)
+  | ({ action: "update"; id: string } & SkillFieldsInput)
+  | { action: "activate"; id: string }
+  | { action: "delete"; id: string };
+
+function parseSkillFields(value: Record<string, unknown>): ValidationResult<SkillFieldsInput> {
+  const stageId = parseBoundedString(value.stageId, "所属模块", 64);
+  if (!stageId.ok) return stageId;
+  if (!CREATIVE_SKILL_STAGE_IDS.has(stageId.data))
+    return { ok: false, error: "请选择有效的工作流模块。" };
+  const name = parseBoundedString(value.name, "Skill 名称", 60);
+  if (!name.ok) return name;
+  const agent = parseBoundedString(value.agent, "角色名称", 60);
+  if (!agent.ok) return agent;
+  const description = parseBoundedString(value.description, "功能说明", 240);
+  if (!description.ok) return description;
+  const instructions = parseBoundedString(value.instructions, "指令内容", 20_000);
+  if (!instructions.ok) return instructions;
+  return {
+    ok: true,
+    data: {
+      stageId: stageId.data as CreativeSkillId,
+      name: name.data,
+      agent: agent.data,
+      description: description.data,
+      instructions: instructions.data,
+    },
+  };
+}
+
+export function parseSkillsCommand(value: unknown): ValidationResult<SkillCommandInput> {
+  if (!isRecord(value)) return { ok: false, error: "请求内容必须是 JSON 对象。" };
+  if (typeof value.action !== "string") return { ok: false, error: "请求内容不完整。" };
+  if (value.action === "create") {
+    const fields = parseSkillFields(value);
+    if (!fields.ok) return fields;
+    return { ok: true, data: { action: "create", ...fields.data } };
+  }
+  if (value.action === "update") {
+    const id = parseBoundedString(value.id, "Skill", 120);
+    if (!id.ok) return id;
+    const fields = parseSkillFields(value);
+    if (!fields.ok) return fields;
+    return { ok: true, data: { action: "update", id: id.data, ...fields.data } };
+  }
+  if (value.action === "activate") {
+    const id = parseBoundedString(value.id, "Skill", 120);
+    if (!id.ok) return id;
+    return { ok: true, data: { action: "activate", id: id.data } };
+  }
+  if (value.action === "delete") {
+    const id = parseBoundedString(value.id, "Skill", 120);
+    if (!id.ok) return id;
+    return { ok: true, data: { action: "delete", id: id.data } };
+  }
+  return { ok: false, error: "不支持的 Skill 操作。" };
 }
 
 export { parseSettingsCommand, parseVideoProviderInput } from "./settings-validation";

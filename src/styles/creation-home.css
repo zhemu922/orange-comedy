@@ -1,0 +1,475 @@
+/* Creation home — Skills-aligned full-width sections, Apple cool-gray fills. */
+
+.welcome-screen {
+  max-width: none;
+  margin: 0;
+  padding: 0 0 var(--space-6);
+}
+
+.welcome-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(280px, 0.95fr);
+  align-items: start;
+  gap: var(--space-6);
+  max-width: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.welcome-copy {
+  display: flex;
+  max-width: 36rem;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+
+.welcome-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+
+.welcome-kicker .eyebrow-mark,
+.welcome-kicker svg {
+  color: var(--label-secondary);
+}
+
+.welcome-title {
+  margin: 14px 0 0;
+  color: var(--foreground);
+  font-family: var(--display);
+  font-size: clamp(34px, 4.2vw, 46px);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+}
+
+.welcome-title span {
+  color: var(--label-secondary);
+  font-weight: 600;
+}
+
+.welcome-copy > p {
+  max-width: 34rem;
+  margin: 16px 0 24px;
+  color: var(--label-secondary);
+  font-size: 16px;
+  line-height: 1.5;
+  font-weight: 400;
+}
+
+.welcome-copy .ui-button {
+  align-self: flex-start;
+  min-height: 44px;
+  gap: 8px;
+  padding-inline: 22px;
+  border-radius: 980px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.welcome-reassurance {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 16px;
+  color: var(--label-tertiary);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.welcome-reassurance svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--label-tertiary);
+}
+
+/* Grouped inset list — Apple Settings style */
+.setup-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: var(--fill-secondary);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--separator) 55%, transparent);
+  overflow: hidden;
+}
+
+.setup-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 16px 16px 10px;
+  margin: 0;
+  border-bottom: 0;
+}
+
+.setup-card-head > div > span {
+  color: var(--label-tertiary);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.setup-card-head h2 {
+  margin: 4px 0 0;
+  color: var(--foreground);
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+
+.setup-state {
+  flex: 0 0 auto;
+  min-height: 24px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.setup-state.is-needed {
+  border: 0;
+  background: color-mix(in oklch, var(--foreground) 8%, transparent);
+  color: var(--label-secondary);
+}
+
+.setup-step {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  margin: 0;
+  padding: 12px 16px;
+  border: 0;
+  border-top: 1px solid color-mix(in oklch, var(--separator) 70%, transparent);
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.setup-step:first-of-type {
+  border-top: 1px solid color-mix(in oklch, var(--separator) 70%, transparent);
+}
+
+.setup-step:last-of-type {
+  border-bottom: 0;
+}
+
+.setup-step-primary:hover {
+  background: color-mix(in oklch, var(--card) 55%, transparent);
+}
+
+.setup-step-primary:hover > span:nth-child(2) b {
+  color: var(--foreground);
+}
+
+.setup-step > span:nth-child(2) {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.setup-step b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.setup-step b small {
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: color-mix(in oklch, var(--foreground) 6%, transparent);
+  color: var(--label-secondary);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.setup-step em {
+  color: var(--label-secondary);
+  font-size: 12px;
+  font-style: normal;
+  line-height: 1.4;
+}
+
+.setup-step > svg {
+  color: var(--label-tertiary);
+}
+
+.setup-check {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in oklch, var(--foreground) 8%, transparent);
+  color: var(--label-secondary);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.setup-check.optional {
+  background: transparent;
+  border: 1.5px solid var(--separator);
+  color: var(--label-tertiary);
+}
+
+.setup-later {
+  color: var(--label-tertiary);
+  font-size: 12px;
+}
+
+.setup-card-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 12px 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in oklch, var(--card) 72%, transparent);
+  color: var(--label-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.setup-card-note svg {
+  flex: 0 0 14px;
+  margin-top: 1px;
+  color: var(--label-tertiary);
+}
+
+.welcome-showcase {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-5);
+  margin-top: var(--space-7);
+  padding: var(--space-6) 0 0;
+  border: 0;
+  border-top: 1px solid color-mix(in oklch, var(--separator) 70%, transparent);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.showcase-copy .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--label-tertiary);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.showcase-copy h2 {
+  margin: 10px 0 10px;
+  color: var(--foreground);
+  font-family: var(--display);
+  font-size: clamp(22px, 2.4vw, 28px);
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+
+.showcase-copy h2 em {
+  color: var(--label-secondary);
+  font-style: normal;
+  font-weight: 550;
+}
+
+.showcase-copy p {
+  max-width: 34rem;
+  margin: 0;
+  color: var(--label-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.showcase-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.showcase-steps button,
+.showcase-steps .ui-button {
+  display: flex;
+  min-height: 88px;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--fill-secondary);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--separator) 55%, transparent);
+  text-align: left;
+  color: var(--foreground);
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.showcase-steps button:hover:not(:disabled),
+.showcase-steps .ui-button:hover:not(:disabled) {
+  background: var(--fill-tertiary);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--separator) 80%, transparent);
+  color: var(--foreground);
+}
+
+.showcase-steps button:hover:not(:disabled) > span,
+.showcase-steps button:hover:not(:disabled) b,
+.showcase-steps button:hover:not(:disabled) small,
+.showcase-steps button:hover:not(:disabled) svg {
+  color: inherit;
+}
+
+.showcase-steps button:hover:not(:disabled) small,
+.showcase-steps button:hover:not(:disabled) > span,
+.showcase-steps button:hover:not(:disabled) svg {
+  color: var(--label-secondary);
+}
+
+.showcase-steps button:disabled,
+.showcase-steps .ui-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.showcase-steps button > span,
+.showcase-steps .ui-button > span:first-child {
+  color: var(--label-tertiary);
+  opacity: 1;
+  font-size: 12px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.showcase-steps button > div,
+.showcase-steps .ui-button > div {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.showcase-steps b {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.showcase-steps small {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--label-secondary);
+  opacity: 1;
+}
+
+.showcase-steps svg {
+  flex: 0 0 auto;
+  color: var(--label-tertiary);
+}
+
+.welcome-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: var(--space-6);
+  padding: var(--space-6) 0 0;
+  border-top: 1px solid color-mix(in oklch, var(--separator) 70%, transparent);
+}
+
+.welcome-steps > div {
+  display: flex;
+  min-height: 96px;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--fill-secondary);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--separator) 55%, transparent);
+}
+
+.welcome-steps span {
+  color: var(--label-tertiary);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.welcome-steps b {
+  color: var(--foreground);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.welcome-steps small {
+  color: var(--label-secondary);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+@media (max-width: 1100px) {
+  .welcome-hero {
+    grid-template-columns: 1fr;
+    gap: var(--space-5);
+  }
+
+  .welcome-copy {
+    max-width: none;
+  }
+
+  .showcase-steps {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 780px) {
+  .welcome-screen {
+    padding-bottom: var(--space-5);
+  }
+
+  .welcome-title {
+    font-size: clamp(30px, 8vw, 38px);
+  }
+
+  .welcome-copy > p {
+    font-size: 15px;
+    margin-bottom: 20px;
+  }
+
+  .welcome-steps {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .setup-card-head,
+  .setup-step {
+    padding-inline: 14px;
+  }
+}

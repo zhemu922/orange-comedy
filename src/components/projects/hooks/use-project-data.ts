@@ -41,8 +41,13 @@ export function useProjectData(projectId: string, sessionId?: string) {
       ? workspacePaths.discussion(projectId, sessionId)
       : workspacePaths.project(projectId);
     void loadWorkspaceRoute(resolveWorkspaceRoute(path), api, controller.signal)
-      .then(({ project, session }) => {
-        if (controller.signal.aborted || !project) return;
+      .then(({ project, redirectTo }) => {
+        if (controller.signal.aborted) return;
+        if (redirectTo) {
+          router.replace(redirectTo, { scroll: false });
+          return;
+        }
+        if (!project) return;
         setBundle(project);
         try {
           const recovered = recoverScriptDrafts(
@@ -57,7 +62,7 @@ export function useProjectData(projectId: string, sessionId?: string) {
           setNotice("浏览器无法读取草稿缓存，请及时保存剧本。");
         }
         setDraftProjectId(project.id);
-        setInitialMessages(restoreChatMessages(session?.messages ?? project.chatMessages ?? []));
+        setInitialMessages(restoreChatMessages(project.chatMessages ?? []));
         setActiveEpisodeId(project.episodes[0]?.id ?? "");
         const running = project.jobs.find(
           (job) => job.status === "running" || job.status === "queued",
@@ -194,7 +199,7 @@ export function useProjectData(projectId: string, sessionId?: string) {
   const latestCreativeJob = bundle?.jobs.find((job) => job.kind === "creative");
   const checkpoint = getCreativeCheckpoint(latestCreativeJob);
   const latestFailedResumeStage = latestCreativeJob
-    ? getCreativeResumeStage(latestCreativeJob)
+    ? getCreativeResumeStage(latestCreativeJob, bundle?.jobs)
     : null;
 
   return {

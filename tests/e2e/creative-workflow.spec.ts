@@ -255,7 +255,7 @@ test("episode titles open details with keyboard, restore focus and target AI to 
 }) => {
   const project = createSeasonProject();
   await openProject(page, project);
-  await page.getByRole("tab", { name: /故事大纲/ }).click();
+  await page.getByRole("tab", { name: "分集大纲", exact: true }).click();
   const outlines = page.getByRole("region", { name: "分集大纲", exact: true });
   const items = outlines.getByRole("listitem");
   await expect(items).toHaveCount(24);
@@ -332,7 +332,7 @@ test("episode drawers scroll long scripts internally on mobile and keep actions 
       `第 ${index + 1} 场：书吏来到旧驿站，逐一核对信封和证词。\n书吏：这封信终于可以送到收信人手中了。`,
   ).join("\n\n");
   await openProject(page, project);
-  await page.getByRole("tab", { name: /故事大纲/ }).click();
+  await page.getByRole("tab", { name: "分集大纲", exact: true }).click();
   const outlines = page.getByRole("region", { name: "分集大纲", exact: true });
   const trigger = outlines.getByRole("listitem").last().getByRole("button");
   await trigger.scrollIntoViewIfNeeded();
@@ -370,7 +370,7 @@ test("episode drawers show missing scripts and share unsaved drafts with AI with
   const draft = "【0–60秒】这是尚未保存的本地剧本草稿。";
   await page.getByRole("tab", { name: /分集剧本/ }).click();
   await page.locator(".script-textarea").fill(draft);
-  await page.getByRole("tab", { name: /故事大纲/ }).click();
+  await page.getByRole("tab", { name: "分集大纲", exact: true }).click();
   const outlines = page.getByRole("region", { name: "分集大纲", exact: true });
   const detail = page.getByRole("dialog");
   await outlines.getByRole("listitem").first().getByRole("button").click();

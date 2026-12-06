@@ -25,8 +25,31 @@ async function sourceFiles(directory) {
   return nested.flat();
 }
 
+function isTypeOnlyImportDeclaration(node) {
+  if (
+    !ts.isImportDeclaration(node) ||
+    !node.moduleSpecifier ||
+    !ts.isStringLiteral(node.moduleSpecifier)
+  )
+    return null;
+  if (node.importClause?.isTypeOnly) return node.moduleSpecifier.text;
+  const named = node.importClause?.namedBindings;
+  if (named && ts.isNamedImports(named) && named.elements.length > 0) {
+    if (named.elements.every((element) => element.isTypeOnly)) return node.moduleSpecifier.text;
+  }
+  return null;
+}
+
+function isTypeOnlyServerEdge(specifier, resolved) {
+  if (specifier === "server-only" || specifier === "better-sqlite3") return true;
+  return Boolean(resolved?.startsWith("src/server/"));
+}
+
+const relative = (filename) => path.relative(root, filename).split(path.sep).join("/");
+
 // Inspect emitted imports so type-only dependencies do not become false runtime edges.
 const modules = new Map();
+const typeOnlyWarnings = new Set();
 for (const filename of await sourceFiles(sourceRoot)) {
   const source = await readFile(filename, "utf8");
   const ast = ts.createSourceFile(filename, source, ts.ScriptTarget.Latest, true);
@@ -75,10 +98,30 @@ for (const filename of await sourceFiles(sourceRoot)) {
     ts.forEachChild(node, visit);
   }
   visit(runtime);
+
+  if (client) {
+    function visitTypeOnly(node) {
+      const specifier = isTypeOnlyImportDeclaration(node);
+      if (specifier) {
+        const resolvedFile = ts.resolveModuleName(specifier, filename, options, ts.sys)
+          .resolvedModule?.resolvedFileName;
+        const resolved = resolvedFile?.startsWith(sourceRoot + path.sep)
+          ? relative(resolvedFile)
+          : undefined;
+        if (isTypeOnlyServerEdge(specifier, resolved)) {
+          typeOnlyWarnings.add(
+            `Type-only client/server edge: ${relative(filename)} -> ${specifier}`,
+          );
+        }
+      }
+      ts.forEachChild(node, visitTypeOnly);
+    }
+    visitTypeOnly(ast);
+  }
+
   modules.set(filename, { client, imports });
 }
 
-const relative = (filename) => path.relative(root, filename).split(path.sep).join("/");
 const errors = new Set();
 for (const [filename, module] of modules) {
   const local = relative(filename);
@@ -121,6 +164,15 @@ for (const [filename, module] of modules) {
     }
   }
   inspect(filename, []);
+}
+
+if (typeOnlyWarnings.size) {
+  process.stderr.write(
+    [...typeOnlyWarnings]
+      .sort()
+      .map((line) => `warning: ${line}`)
+      .join("\n") + "\n",
+  );
 }
 
 if (errors.size) {

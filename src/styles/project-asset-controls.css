@@ -5,9 +5,9 @@
   gap: 10px;
   margin: 14px 0 16px;
   padding: 13px;
-  border: 1px solid #e9e9e9;
+  border: 1px solid var(--border);
   border-radius: 10px;
-  background: #f9f9f9;
+  background: var(--muted);
 }
 .revision-panel > div:first-child {
   display: flex;
@@ -18,12 +18,12 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: #545454;
-  font-size: 10px;
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
 }
 .revision-panel > div:first-child small {
-  color: #919191;
-  font-size: 9px;
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
   line-height: 1.5;
 }
 .revision-actions {
@@ -31,8 +31,8 @@
   justify-content: space-between;
   align-items: center;
   gap: 9px;
-  color: #909090;
-  font-size: 8px;
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
   line-height: 1.5;
 }
 .revision-actions > span {
@@ -43,18 +43,18 @@
   flex-direction: column;
   gap: 7px;
   padding-top: 10px;
-  border-top: 1px solid #ebebeb;
+  border-top: 1px solid var(--border);
 }
 .revision-result > label,
 .asset-revise-box > label {
-  color: #646464;
-  font-size: 9px;
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
   font-weight: 650;
 }
 .revision-error {
   margin: 0;
   color: #a34e55;
-  font-size: 9px;
+  font-size: var(--text-caption);
 }
 .asset-editor-head {
   display: flex;
@@ -69,13 +69,13 @@
   gap: 4px;
 }
 .asset-editor-head > div > span {
-  color: #4b4b4b;
-  font-size: 10px;
+  color: var(--foreground);
+  font-size: var(--text-caption);
   font-weight: 650;
 }
 .asset-editor-head small {
-  color: #939393;
-  font-size: 8px;
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
   line-height: 1.5;
 }
 .asset-edit-grid {
@@ -88,8 +88,8 @@
   min-width: 0;
   flex-direction: column;
   gap: 5px;
-  color: #727272;
-  font-size: 8px;
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
   font-weight: 600;
 }
 .asset-edit-field > span {
@@ -104,9 +104,9 @@
   gap: 7px;
   margin-top: 13px;
   padding: 10px;
-  border: 1px solid #eaeaea;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: #fafafa;
+  background: var(--muted);
 }
 .asset-revise-box .revision-actions > span {
   flex: 1;
@@ -116,12 +116,7 @@
   justify-content: flex-end;
   margin-top: 11px;
   padding-top: 10px;
-  border-top: 1px solid #f0f0f0;
-}
-.shot-actions {
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  gap: 5px 9px;
+  border-top: 1px solid var(--muted);
 }
 .shot-actions .text-action {
   min-height: 28px;
@@ -160,9 +155,9 @@
 .asset-history-panel {
   margin: 0 14px 14px;
   padding: 12px;
-  border: 1px solid #e9e9e9;
+  border: 1px solid var(--border);
   border-radius: 9px;
-  background: #fafafa;
+  background: var(--muted);
 }
 .asset-history-heading {
   display: flex;
@@ -175,13 +170,13 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: #585858;
-  font-size: 9px;
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
 }
 .asset-history-heading > span,
 .asset-history-empty {
-  color: #959595;
-  font-size: 8px;
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
   line-height: 1.5;
 }
 .asset-history-list {
@@ -194,7 +189,7 @@
   align-items: center;
   gap: 12px;
   padding: 8px 0;
-  border-top: 1px solid #ededed;
+  border-top: 1px solid var(--border);
 }
 .asset-history-list article > div {
   display: grid;
@@ -206,29 +201,24 @@
 }
 .asset-history-list article b {
   overflow: hidden;
-  color: #606060;
-  font-size: 8px;
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .asset-history-list article time {
-  color: #939393;
-  font:
-    8px "DM Mono",
-    monospace;
+  color: var(--muted-foreground);
+  font: 600 12px var(--sans);
 }
 .asset-history-list article small {
   grid-column: 1/-1;
-  color: #9b9b9b;
-  font-size: 7px;
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
 }
 .asset-history-list article .ui-button {
   flex: 0 0 auto;
 }
 @media (max-width: 780px) {
-  .character-card {
-    grid-template-columns: 140px minmax(0, 1fr);
-  }
   .asset-edit-grid {
     grid-template-columns: 1fr;
   }

@@ -2,7 +2,7 @@
 import { formatDuration } from "@/lib/display-format";
 import { Collapsible, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import {
   ArrowRight,
@@ -23,6 +23,12 @@ import type {
   CreativeResearchData,
 } from "@/components/chat/chat-types";
 
+function processStatusLabel(status: ChatProcessStep["status"]) {
+  if (status === "failed") return "失败";
+  if (status === "running") return "执行中";
+  return "已完成";
+}
+
 export function ChatProcessPanel({ steps, busy }: { steps: ChatProcessStep[]; busy: boolean }) {
   const [manualOpen, setManualOpen] = useState(false);
   if (!steps.length && !busy) return null;
@@ -35,11 +41,12 @@ export function ChatProcessPanel({ steps, busy }: { steps: ChatProcessStep[]; bu
       aria-live="polite"
     >
       <CollapsibleTrigger className="chat-process-heading">
-        <span>
-          <Workflow size={14} /> 执行过程
+        <span className="chat-process-heading-label">
+          <Workflow size={13} aria-hidden="true" />
+          执行过程
         </span>
-        <small>{busy ? "步骤实时推送" : "本轮已完成"} · SSE</small>
-        <ChevronRight size={13} />
+        <small>{busy ? "进行中" : "已完成"}</small>
+        <ChevronRight size={12} aria-hidden="true" />
       </CollapsibleTrigger>
       <div className="chat-process-steps">
         {steps.map((step) => {
@@ -51,17 +58,27 @@ export function ChatProcessPanel({ steps, busy }: { steps: ChatProcessStep[]; bu
                 : CheckCircle2;
           return (
             <div className={`chat-process-step is-${step.status}`} key={step.id}>
-              <span className="chat-process-icon">
-                <StatusIcon size={14} className={step.status === "running" ? "spin" : ""} />
+              <span className="chat-process-icon" aria-hidden="true">
+                <StatusIcon size={13} className={step.status === "running" ? "spin" : ""} />
               </span>
               <div className="chat-process-copy">
-                <b>{step.title}</b>
-                <p>{step.detail}</p>
+                <div className="chat-process-title-row">
+                  <b>{step.title}</b>
+                  {step.toolName ? (
+                    <span className="chat-process-kind">{step.toolName}</span>
+                  ) : null}
+                </div>
+                {step.detail ? <div className="chat-process-detail">{step.detail}</div> : null}
+                <div className="chat-process-status">
+                  <strong>{processStatusLabel(step.status)}</strong>
+                </div>
               </div>
-              {step.toolName && <code>{step.toolName}</code>}
             </div>
           );
         })}
+        {busy && !steps.some((step) => step.status === "running") ? (
+          <div className="chat-process-waiting">等待下一步工具结果…</div>
+        ) : null}
       </div>
     </Collapsible>
   );
@@ -171,10 +188,13 @@ export function CreativeChatBubble({
   item,
   onQuickReply,
   disabled = false,
+  body,
 }: {
   item: ChatMessage;
   onQuickReply?: (message: string) => void;
   disabled?: boolean;
+  /** Replace the default text paragraph (e.g. assistant-ui MarkdownText). */
+  body?: ReactNode;
 }) {
   return (
     <div className={`creative-chat-message ${item.role}`}>
@@ -182,13 +202,15 @@ export function CreativeChatBubble({
         {item.role === "assistant" ? <Bot size={14} /> : <UserRound size={14} />}
       </span>
       <div className="creative-chat-content">
-        <small>{item.role === "assistant" ? (item.agentLabel ?? "故事架构 Agent") : "你"}</small>
-        <p>
-          {chatTextNodes(item.text, item.research)}
-          {item.research && !item.text.includes("〔原文") && (
-            <CreativeResearchLinks data={item.research} />
-          )}
-        </p>
+        {item.role === "assistant" ? <small>{item.agentLabel ?? "故事架构 Agent"}</small> : null}
+        {body ?? (
+          <p>
+            {chatTextNodes(item.text, item.research)}
+            {item.research && !item.text.includes("〔原文") && (
+              <CreativeResearchLinks data={item.research} />
+            )}
+          </p>
+        )}
         {item.plan && <CreationPlanCard plan={item.plan} />}
         {item.quickReplies?.length && onQuickReply ? (
           <div className="creative-chat-suggestions" aria-label="快捷回复">

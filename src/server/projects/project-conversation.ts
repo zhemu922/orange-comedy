@@ -5,16 +5,15 @@ import {
   type CreativeToolProgressEvent,
 } from "@/lib/creative-tools";
 import {
-  appendCreationSessionMessage,
   appendProjectChatMessage,
+  ensureProjectChatHistory,
   getCreationSession,
   getProject,
-  listProjectChatMessages,
 } from "@/lib/database";
 import { recordErrorLog } from "@/lib/error-logs";
 import { getModelProfile } from "@/lib/model-settings";
 import type { ProjectCreativeChatInput } from "@/lib/request-validation";
-import { getCreativeSkill } from "@/lib/skills";
+import { resolveMatchedSkill, type CreativeSkillId } from "@/lib/skills";
 import { createEventStream } from "@/lib/sse";
 import { NextResponse } from "next/server";
 import "server-only";
@@ -27,12 +26,12 @@ type StreamEvent = {
   toolName?: string;
 };
 
-function skillIdForTarget(target: string) {
-  if (target.includes("人物")) return "character-design" as const;
-  if (target.includes("分集剧本")) return "screenwriting" as const;
-  if (target.includes("分镜") || target.includes("图片生成")) return "storyboard" as const;
-  if (target.includes("审查") || target.includes("执行记录")) return "continuity-review" as const;
-  return "story-architecture" as const;
+function skillIdForTarget(target: string): CreativeSkillId {
+  if (target.includes("人物")) return "character-design";
+  if (target.includes("分集剧本")) return "screenwriting";
+  if (target.includes("分镜") || target.includes("图片生成")) return "storyboard";
+  if (target.includes("审查") || target.includes("执行记录")) return "continuity-review";
+  return "story-architecture";
 }
 
 export async function createProjectConversation(id: string, input: ProjectCreativeChatInput) {
@@ -42,9 +41,8 @@ export async function createProjectConversation(id: string, input: ProjectCreati
   const session = sessionId ? getCreationSession(sessionId) : null;
   if (sessionId && (!session || session.status !== "created" || session.projectId !== id))
     return NextResponse.json({ error: "会话不存在或不属于当前项目。" }, { status: 404 });
-  const storedHistory = session?.messages ?? listProjectChatMessages(id);
+  const storedHistory = ensureProjectChatHistory(id);
   const appendMessage = (messageToSave: Parameters<typeof appendProjectChatMessage>[1]) => {
-    if (sessionId) return appendCreationSessionMessage(sessionId, messageToSave);
     appendProjectChatMessage(id, messageToSave);
     return true;
   };
@@ -56,6 +54,7 @@ export async function createProjectConversation(id: string, input: ProjectCreati
     "视频生成",
     "AI 执行记录",
     "文本创作 · 故事大纲",
+    "文本创作 · 分集大纲",
     "文本创作 · 人物档案",
     "文本创作 · 钩子与伏笔",
     "文本创作 · 分集剧本",
@@ -147,18 +146,24 @@ export async function createProjectConversation(id: string, input: ProjectCreati
       const selectedSkillId = skillIdForTarget(target);
       step({
         id: "skill-load",
-        title: "加载当前模块 Skill",
-        detail: `将「${target}」对应的创作指令交给 Agent。`,
+        title: "按上下文匹配 Skill",
+        detail: `根据「${target}」与当前消息匹配创作指令。`,
         status: "running",
-        toolName: "skills.getCreativeSkill",
+        toolName: "skills.resolveMatchedSkill",
       });
-      const skill = getCreativeSkill(selectedSkillId);
+      const skill = resolveMatchedSkill({
+        stageId: selectedSkillId,
+        purpose: "chat",
+        episodeCount: project.episodeCount,
+        text: `${target}\n${message}`,
+        field: target,
+      });
       step({
         id: "skill-load",
-        title: "加载当前模块 Skill",
-        detail: `本次实际使用：${skill.name} · ${skill.agent}${skill.source === "custom" ? "（自定义版本）" : "（内置版本）"}。`,
+        title: "按上下文匹配 Skill",
+        detail: `${skill.description}${skill.matchedSkillIds?.length ? `（${skill.matchedSkillIds.join(" + ")}）` : ""}`,
         status: "completed",
-        toolName: "skills.getCreativeSkill",
+        toolName: "skills.resolveMatchedSkill",
       });
       emit("intent", { agentLabel: skill.name });
       const toolLabels: Record<string, string> = {

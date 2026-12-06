@@ -6,21 +6,86 @@ import { clampEpisodeDuration } from "./production-limits";
 import { parseJson } from "./database-mappers";
 import { db } from "./database-connection";
 
+function mapChatRow(row: Record<string, unknown>): ProjectChatRecord {
+  return {
+    role: row.role === "assistant" ? "assistant" : "user",
+    text: String(row.text ?? ""),
+    metadata: parseJson<Record<string, unknown>>(row.metadata_json as string | null),
+    createdAt: String(row.created_at),
+  };
+}
+
 export function listProjectChatMessages(projectId: string): ProjectChatRecord[] {
   return db
     .prepare(
       "SELECT role, text, metadata_json, created_at FROM project_chat_messages WHERE project_id = ? ORDER BY created_at, rowid",
     )
     .all(projectId)
-    .map((row) => {
-      const item = row as Record<string, unknown>;
-      return {
-        role: item.role === "assistant" ? "assistant" : "user",
-        text: String(item.text ?? ""),
-        metadata: parseJson<Record<string, unknown>>(item.metadata_json as string | null),
-        createdAt: String(item.created_at),
-      };
-    });
+    .map((row) => mapChatRow(row as Record<string, unknown>));
+}
+
+function listCreationSessionMessages(sessionId: string): ProjectChatRecord[] {
+  return db
+    .prepare(
+      "SELECT role, text, metadata_json, created_at FROM creation_session_messages WHERE session_id = ? ORDER BY created_at, rowid",
+    )
+    .all(sessionId)
+    .map((row) => mapChatRow(row as Record<string, unknown>));
+}
+
+function insertProjectChatMessagesPreservingTime(
+  projectId: string,
+  messages: ProjectChatRecord[],
+): void {
+  const insert = db.prepare(
+    "INSERT INTO project_chat_messages (id, project_id, role, text, metadata_json, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+  );
+  for (const message of messages) {
+    insert.run(
+      randomUUID(),
+      projectId,
+      message.role,
+      message.text,
+      message.metadata ? JSON.stringify(message.metadata) : null,
+      message.createdAt || new Date().toISOString(),
+    );
+  }
+}
+
+/** Copy linked creation/project session transcripts into the single project dialogue store. */
+export function seedProjectChatFromSessions(projectId: string, sessionId?: string): number {
+  const existingCount = (
+    db
+      .prepare("SELECT COUNT(*) AS count FROM project_chat_messages WHERE project_id = ?")
+      .get(projectId) as { count: number }
+  ).count;
+  if (existingCount > 0) return 0;
+
+  const messages: ProjectChatRecord[] = [];
+  if (sessionId) {
+    messages.push(...listCreationSessionMessages(sessionId));
+  } else {
+    const sessions = db
+      .prepare(
+        `SELECT id FROM creation_sessions
+         WHERE project_id = ? AND status = 'created'
+         ORDER BY CASE conversation_type WHEN 'creation' THEN 0 ELSE 1 END, created_at ASC, rowid ASC`,
+      )
+      .all(projectId) as Array<{ id: string }>;
+    for (const session of sessions) messages.push(...listCreationSessionMessages(session.id));
+  }
+  if (!messages.length) return 0;
+  insertProjectChatMessagesPreservingTime(projectId, messages);
+  return messages.length;
+}
+
+/** One project dialogue history: prefer project_chat_messages; seed from linked sessions when empty. */
+export function ensureProjectChatHistory(projectId: string): ProjectChatRecord[] {
+  const ensure = db.transaction(() => {
+    seedProjectChatFromSessions(projectId);
+    return listProjectChatMessages(projectId);
+  });
+  return ensure.immediate();
 }
 
 export function appendProjectChatMessage(
@@ -68,23 +133,6 @@ export function replaceProjectChatMessages(
     );
   });
   replace();
-}
-
-function listCreationSessionMessages(sessionId: string): ProjectChatRecord[] {
-  return db
-    .prepare(
-      "SELECT role, text, metadata_json, created_at FROM creation_session_messages WHERE session_id = ? ORDER BY created_at, rowid",
-    )
-    .all(sessionId)
-    .map((row) => {
-      const item = row as Record<string, unknown>;
-      return {
-        role: item.role === "assistant" ? "assistant" : "user",
-        text: String(item.text ?? ""),
-        metadata: parseJson<Record<string, unknown>>(item.metadata_json as string | null),
-        createdAt: String(item.created_at),
-      };
-    });
 }
 
 export function getCreationSession(id: string): CreationSessionRecord | null {
@@ -200,6 +248,8 @@ export function appendCreationSessionMessage(
 }
 
 export function listCreativeSessions(): CreativeSessionSummary[] {
+  // Drafts without a project stay as "创作草稿".
+  // Created projects use one project dialogue entry; do not list nested project sessions.
   const rows = db
     .prepare(
       `SELECT sessions.id, sessions.conversation_type, sessions.status, sessions.project_id,
@@ -209,32 +259,26 @@ export function listCreativeSessions(): CreativeSessionSummary[] {
         (SELECT text FROM creation_session_messages messages WHERE messages.session_id = sessions.id AND role = 'user' ORDER BY created_at, rowid LIMIT 1) AS first_user_message
        FROM creation_sessions sessions
        LEFT JOIN projects ON projects.id = sessions.project_id
-       WHERE (sessions.project_id IS NULL AND sessions.status = 'draft')
-         OR (projects.id IS NOT NULL AND projects.deleted_at IS NULL)
+       WHERE sessions.project_id IS NULL
+         AND sessions.status = 'draft'
+         AND sessions.conversation_type = 'creation'
        ORDER BY sessions.updated_at DESC, sessions.created_at DESC`,
     )
     .all() as Array<Record<string, unknown>>;
 
   return rows.map((row) => {
-    const conversationType = row.conversation_type === "project" ? "project" : "creation";
     const currentDraft = parseJson<Record<string, unknown>>(
       row.current_draft_json as string | null,
     );
-    const projectId = row.project_id ? String(row.project_id) : null;
-    const projectTitle = row.project_title ? String(row.project_title) : null;
     const firstUserMessage = String(row.first_user_message ?? "").trim();
     const draftTitle = typeof currentDraft?.title === "string" ? currentDraft.title.trim() : "";
-    const title =
-      conversationType === "project"
-        ? firstUserMessage.slice(0, 48) || `${projectTitle ?? "项目"} · 新讨论`
-        : draftTitle || firstUserMessage.slice(0, 48) || "新建短剧对话";
     return {
       id: String(row.id),
-      conversationType,
-      status: row.status === "created" ? "created" : "draft",
-      projectId,
-      projectTitle,
-      title,
+      conversationType: "creation" as const,
+      status: "draft" as const,
+      projectId: null,
+      projectTitle: null,
+      title: draftTitle || firstUserMessage.slice(0, 48) || "新建短剧对话",
       preview: String(row.latest_message ?? ""),
       messageCount: Number(row.message_count ?? 0),
       updatedAt: String(row.updated_at),

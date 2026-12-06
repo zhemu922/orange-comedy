@@ -1,4 +1,6 @@
 import type { ChatProcessStep, CreativeChatStreamEvent } from "@/components/chat/chat-types";
+import { parseApiError } from "@/components/client-api";
+
 export async function streamApi<T>(
   url: string,
   init: RequestInit,
@@ -9,18 +11,8 @@ export async function streamApi<T>(
     headers: { "Content-Type": "application/json", Accept: "text/event-stream", ...init.headers },
   });
   if (!response.ok) {
-    const result = (await response.json().catch(() => ({}))) as {
-      error?: string;
-      code?: string;
-      kind?: string;
-    };
-    const error = new Error(result.error || `请求失败 (${response.status})`) as Error & {
-      code?: string;
-      kind?: string;
-    };
-    error.code = result.code;
-    error.kind = result.kind;
-    throw error;
+    const result = await response.json().catch(() => ({}));
+    throw parseApiError(response, result);
   }
   if (!response.body) throw new Error("服务器没有建立 SSE 数据流。");
   const reader = response.body.getReader();

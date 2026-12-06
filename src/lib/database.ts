@@ -22,11 +22,13 @@ export {
   attachCreationSessionToProject,
   createCreationSession,
   deleteCreativeSession,
+  ensureProjectChatHistory,
   getCreationSession,
   listCreativeSessions,
   listProjectChatMessages,
   replaceProjectChatMessages,
   saveCreationSession,
+  seedProjectChatFromSessions,
 } from "./database-sessions";
 export {
   createProject,
