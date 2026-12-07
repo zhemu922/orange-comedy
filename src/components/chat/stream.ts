@@ -61,6 +61,27 @@ export function mergeChatProcess(
   current: ChatProcessStep[],
   event: CreativeChatStreamEvent,
 ): ChatProcessStep[] {
+  if (event.type === "usage") {
+    const total = Number(event.totalTokens ?? 0);
+    if (!Number.isFinite(total) || total <= 0) return current;
+    const prompt = Number(event.promptTokens ?? 0);
+    const completion = Number(event.completionTokens ?? 0);
+    const amount =
+      typeof event.amountCents === "number"
+        ? `约 ¥${(event.amountCents / 100).toFixed(2)}`
+        : "金额待核算";
+    const next: ChatProcessStep = {
+      id: "token-usage",
+      title: "Token 消耗",
+      detail: `合计 ${total.toLocaleString("zh-CN")}（提示 ${prompt.toLocaleString("zh-CN")} / 补全 ${completion.toLocaleString("zh-CN")}），${amount}`,
+      status: "completed",
+      toolName: "usage.tokens",
+    };
+    const index = current.findIndex((step) => step.id === next.id);
+    return index < 0
+      ? [...current, next]
+      : current.map((step, itemIndex) => (itemIndex === index ? next : step));
+  }
   if (event.type === "tool" && event.id && event.name) {
     const labels: Record<string, string> = {
       web_search: "联网搜索",

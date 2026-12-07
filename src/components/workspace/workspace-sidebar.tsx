@@ -47,6 +47,7 @@ export type WorkspaceSidebarProps = {
   onOpenModels: () => void;
   onOpenLogs: () => void;
   onOpenTrash: () => void;
+  onOpenTeam: () => void;
   onOpenSettings: (tab: SettingsDestination) => void;
 };
 
@@ -75,6 +76,7 @@ export function WorkspaceSidebar({
   onOpenModels,
   onOpenLogs,
   onOpenTrash,
+  onOpenTeam,
   onOpenSettings,
 }: WorkspaceSidebarProps) {
   const [sessionQuery, setSessionQuery] = useState("");
@@ -171,6 +173,7 @@ export function WorkspaceSidebar({
           trashCount={trashCount}
           onOpenLogs={onOpenLogs}
           onOpenTrash={onOpenTrash}
+          onOpenTeam={onOpenTeam}
         />
         <SidebarProfile
           collapsed={collapsed}

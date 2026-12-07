@@ -3,17 +3,25 @@
 import {
   ActionBarPrimitive,
   AssistantRuntimeProvider,
-  ComposerPrimitive,
   MessagePrimitive,
   ThreadPrimitive,
   useAui,
   useAuiState,
 } from "@assistant-ui/react";
 import { MarkdownTextPrimitive } from "@assistant-ui/react-markdown";
-import { type ReactNode, type Ref, type UIEventHandler, useEffect, useMemo, useRef } from "react";
+import {
+  type ReactNode,
+  type Ref,
+  type UIEventHandler,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Check, ChevronDown, Copy, Paperclip, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -249,9 +257,10 @@ export function OrangeChatComposer({
   showModelPicker?: boolean;
 }) {
   const aui = useAui();
-  const composerText = useAuiState((state) => state.composer.text);
-  const canSend = useAuiState((state) => state.composer.canSend);
-  const lastPushedRef = useRef(chatInput);
+  const editorRef = useRef<HTMLDivElement>(null);
+  const draftRef = useRef(chatInput);
+  // Avoid React state updates while typing — Edge IME is sensitive to re-renders.
+  const [sendArmed, setSendArmed] = useState(chatInput.trim().length >= minLength);
   // Field revision always runs on a text model; modality only shapes placeholder copy.
   const editModality = resolveComposerModality(aiEditTarget, aiEditField) ?? "text";
   const pickerKind: ChatModelKind = "text";
@@ -266,39 +275,79 @@ export function OrangeChatComposer({
     if (fallback) onModelIdChange?.(fallback.id, fallback);
   }, [modelId, onModelIdChange, options, showModelPicker]);
 
+  // Parent cleared the draft after send — write DOM only then.
   useEffect(() => {
-    if (chatInput === lastPushedRef.current) return;
-    lastPushedRef.current = chatInput;
-    if (chatInput !== composerText) {
-      aui.composer.setText(chatInput);
-    }
-  }, [aui, chatInput, composerText]);
+    if (chatInput !== "") return;
+    if (draftRef.current === "") return;
+    draftRef.current = "";
+    aui.composer.setText("");
+    setSendArmed(false);
+    if (editorRef.current) editorRef.current.innerText = "";
+  }, [aui, chatInput]);
 
   useEffect(() => {
-    if (composerText === lastPushedRef.current) return;
-    lastPushedRef.current = composerText;
-    onChatInputChange(composerText);
-  }, [composerText, onChatInputChange]);
+    editorRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  function readDraft() {
+    return draftRef.current.slice(0, 4000);
+  }
+
+  function armSendFromDraft() {
+    const ready = readDraft().trim().length >= minLength;
+    setSendArmed((current) => (current === ready ? current : ready));
+  }
+
+  function sendDraft() {
+    const value = readDraft();
+    if (chatBusy || value.trim().length < minLength) return;
+    draftRef.current = value;
+    setSendArmed(true);
+    aui.composer.setText(value);
+    onChatInputChange(value);
+    aui.composer.send();
+  }
 
   return (
-    <ComposerPrimitive.Root
+    // Plain form — do NOT use ComposerPrimitive.Root.
+    // Its mousedown preventDefault breaks Chinese IME candidate clicks in Edge.
+    <form
       className={`creative-chat-composer assistant-chat-composer${aiEditTarget ? " ai-edit-composer" : ""}`}
+      onSubmit={(event) => {
+        event.preventDefault();
+        sendDraft();
+      }}
     >
       <div className="creative-chat-input-wrap aui-composer-shell">
         {aiEditTarget ? (
           <div className="ai-edit-editor-head">
             <Label htmlFor="project-ai-prompt">修改要求</Label>
-            <small aria-live="polite">{composerText.length}/4000</small>
+            <small aria-live="polite">最多 4000 字</small>
           </div>
         ) : null}
-        <ComposerPrimitive.Input
+        <Textarea
+          ref={editorRef}
           id={aiEditTarget ? "project-ai-prompt" : undefined}
+          name="input"
           className={aiEditTarget ? "ai-edit-prompt" : "aui-composer-input"}
-          autoFocus
+          defaultValue={chatInput}
+          rows={3}
           maxLength={4000}
+          disabled={chatBusy}
           placeholder={composerPlaceholder(aiEditTarget, editModality, placeholder)}
-          submitMode="enter"
-          cancelOnEscape={false}
+          // Edge breaks native <textarea> IME on this origin; Textarea is contenteditable.
+          onChange={(event) => {
+            draftRef.current = event.target.value;
+            armSendFromDraft();
+          }}
+          onKeyDown={(event) => {
+            // Never intercept bare Enter — needed for IME commit / newline.
+            // Send only via Ctrl/Cmd+Enter or the submit button.
+            if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return;
+            if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+            event.preventDefault();
+            sendDraft();
+          }}
         />
         {aiEditTarget && aiEditField ? (
           <div className="ai-edit-guidance">
@@ -312,10 +361,13 @@ export function OrangeChatComposer({
                   size="sm"
                   className="ai-edit-prompt-suggestion"
                   onClick={() => {
-                    const next = composerText.trim()
-                      ? `${composerText.trim()}\n${suggestion.prompt}`
+                    const current = readDraft();
+                    const next = current.trim()
+                      ? `${current.trim()}\n${suggestion.prompt}`
                       : suggestion.prompt;
-                    lastPushedRef.current = next;
+                    draftRef.current = next;
+                    if (editorRef.current) editorRef.current.innerText = next;
+                    setSendArmed(next.trim().length >= minLength);
                     aui.composer.setText(next);
                     onChatInputChange(next);
                   }}
@@ -376,21 +428,19 @@ export function OrangeChatComposer({
                 <Paperclip size={15} />
               </button>
             ) : null}
-            <span className="creative-chat-shortcut">Enter 发送 · Shift+Enter 换行</span>
+            <span className="creative-chat-shortcut">Ctrl+Enter 发送 · Enter 换行</span>
           </div>
-          <ComposerPrimitive.Send asChild>
-            <Button
-              variant="default"
-              type="button"
-              className={aiEditTarget ? "ai-edit-send" : "aui-composer-send"}
-              disabled={chatBusy || !canSend || composerText.trim().length < minLength}
-            >
-              <Send size={14} />
-              {sendLabel}
-            </Button>
-          </ComposerPrimitive.Send>
+          <Button
+            variant="default"
+            type="submit"
+            className={aiEditTarget ? "ai-edit-send" : "aui-composer-send"}
+            disabled={chatBusy || !sendArmed}
+          >
+            <Send size={14} />
+            {sendLabel}
+          </Button>
         </div>
       </div>
-    </ComposerPrimitive.Root>
+    </form>
   );
 }

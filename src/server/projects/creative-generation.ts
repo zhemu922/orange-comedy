@@ -19,7 +19,11 @@ function result(
   return { body, status: options.status };
 }
 
-export function queueCreativeGeneration(id: string, body: { resumeJobId?: string }) {
+export function queueCreativeGeneration(
+  id: string,
+  body: { resumeJobId?: string },
+  billing: { userId?: string | null } = {},
+) {
   if (!isTextProviderConfigured())
     return result(
       {
@@ -98,9 +102,12 @@ export function queueCreativeGeneration(id: string, body: { resumeJobId?: string
     const jobId = enqueueCreativePipeline(id, {
       resumeFromJobId: sourceJob.id,
       stopAfter: getCreativeStopAfter(sourceJob),
+      billedUserId: billing.userId || undefined,
     });
     return result({ jobId, resumedFrom: resumeStage, mode: "ai" }, { status: 202 });
   }
-  const jobId = enqueueCreativePipeline(id);
+  const jobId = enqueueCreativePipeline(id, {
+    billedUserId: billing.userId || undefined,
+  });
   return result({ jobId, mode: "ai" }, { status: 202 });
 }

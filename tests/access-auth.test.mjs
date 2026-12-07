@@ -14,6 +14,7 @@ test("signed access tokens validate, expire, and reject tampering", () => {
     assert.equal(auth.verifyAccessToken(token, now + 8 * 60 * 60 * 1000), false);
     assert.equal(auth.verifyAccessToken(`${token}x`, now), false);
     assert.equal(auth.verifyAccessToken("not-a-token", now), false);
+    assert.equal(auth.readSessionUserId(token, now), "legacy-bootstrap");
   } finally {
     if (previousPassword === undefined) delete process.env.ORANGECOMEDY_ACCESS_PASSWORD;
     else process.env.ORANGECOMEDY_ACCESS_PASSWORD = previousPassword;

@@ -27,6 +27,7 @@ export const workspacePaths = {
   skills: "/skills",
   trash: "/trash",
   logs: "/settings/logs",
+  team: "/settings/team",
   vendor: (id: string) => `/settings/models/vendors?vendor=${encodeURIComponent(id)}`,
   session: (id: string) => `/sessions/${encodeURIComponent(id)}`,
   project: (id: string) => `/projects/${encodeURIComponent(id)}`,
@@ -85,6 +86,9 @@ export function resolveWorkspaceRoute(pathname: string, search = ""): WorkspaceR
   }
   if (pathname === workspacePaths.logs) {
     return { ...defaults, module: "models", page: "models", modelTab: "logs" };
+  }
+  if (pathname === workspacePaths.team) {
+    return { ...defaults, module: "models", page: "models", modelTab: "overview" };
   }
   if (segments[0] === "settings" && segments[1] === "models" && segments.length <= 3) {
     const query = new URLSearchParams(search);

@@ -9,7 +9,7 @@ import { runCreativeTool, type CreativeToolProgressEvent } from "@/lib/creative-
 import { saveCreationSession } from "@/lib/database";
 import { recordErrorLog } from "@/lib/error-logs";
 import { getModelProfile } from "@/lib/model-settings";
-import { createEventStream } from "@/lib/sse";
+import { createBilledEventStream } from "@/lib/billed-event-stream";
 import { randomUUID } from "node:crypto";
 import "server-only";
 
@@ -22,7 +22,10 @@ type Step = {
   toolName?: string;
 };
 
-export function createResearchConversation(context: CreationContext) {
+export function createResearchConversation(
+  context: CreationContext,
+  billing: { userId?: string | null } = {},
+) {
   const {
     sessionId,
     existingSession,
@@ -32,7 +35,7 @@ export function createResearchConversation(context: CreationContext) {
     directSearchCategory,
     message,
   } = context;
-  return createEventStream(async (emit) => {
+  return createBilledEventStream({ userId: billing.userId, note: "创作检索对话" }, async (emit) => {
     const toolStep: Step = {
       id: `search-trending-content-${randomUUID()}`,
       title: "搜索热门选题",

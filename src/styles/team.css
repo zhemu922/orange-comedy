@@ -1,0 +1,76 @@
+.team-settings-page {
+  width: min(100%, 880px);
+  margin: 0 auto;
+  padding: var(--page-gutter);
+  display: grid;
+  gap: var(--space-6);
+}
+
+.team-settings-header h1 {
+  margin: 0 0 var(--space-2);
+  font-family: var(--serif);
+  font-size: var(--text-title);
+}
+
+.team-settings-header p,
+.team-settings-section .muted,
+.team-member-card .muted {
+  color: var(--muted-foreground);
+}
+
+.team-settings-section {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.team-settings-section h2,
+.team-settings-section h3 {
+  margin: 0;
+  font-size: var(--text-body);
+}
+
+.team-settings-form-row,
+.team-invite-form {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 420px;
+}
+
+.team-member-list,
+.team-asset-list,
+.team-ledger-list,
+.team-rate-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.team-member-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: 10px;
+  background: var(--canvas);
+}
+
+.team-member-card p {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-caption);
+}
+
+.team-role-select {
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0 var(--space-2);
+  background: var(--card);
+  font: inherit;
+}

@@ -53,6 +53,10 @@ export type CreativeChatStreamEvent = {
   name?: string;
   action?: string;
   agentLabel?: string;
+  promptTokens?: number;
+  completionTokens?: number;
+  totalTokens?: number;
+  amountCents?: number;
 };
 
 export type AIEditableKind = "storyBible" | "episode" | "character" | "shot";

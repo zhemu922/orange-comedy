@@ -148,6 +148,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
         onOpenModels={() => openSettings("overview")}
         onOpenLogs={() => navigate(workspacePaths.logs)}
         onOpenTrash={() => navigate(workspacePaths.trash)}
+        onOpenTeam={() => navigate(workspacePaths.team)}
         onOpenSettings={openSettings}
       />
       <section className="main-column">

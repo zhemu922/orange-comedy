@@ -9,6 +9,7 @@ import {
   type ConfiguredProfile,
   type TransportHooks,
 } from "./types";
+import { parseTokenUsage } from "./usage";
 
 export async function nonStreamingCompletion(
   endpoint: URL,
@@ -49,7 +50,10 @@ export async function nonStreamingCompletion(
   }
 
   const raw = await response.text();
-  let payload: { choices?: Array<{ message?: { content?: unknown; tool_calls?: unknown } }> };
+  let payload: {
+    choices?: Array<{ message?: { content?: unknown; tool_calls?: unknown } }>;
+    usage?: unknown;
+  };
   try {
     payload = JSON.parse(raw) as typeof payload;
   } catch {
@@ -93,5 +97,5 @@ export async function nonStreamingCompletion(
     if (visibleText) hooks.onText?.(visibleText);
   }
   hooks.onActivity?.();
-  return { content, toolCalls };
+  return { content, toolCalls, usage: parseTokenUsage(payload.usage) };
 }

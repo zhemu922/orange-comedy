@@ -789,7 +789,8 @@
   outline: none;
   box-shadow: none;
 }
-.project-ai-drawer .ai-edit-prompt::placeholder {
+.project-ai-drawer .ai-edit-prompt::placeholder,
+.project-ai-drawer .ai-edit-prompt[data-empty="true"]::before {
   color: var(--label-tertiary);
 }
 .project-ai-drawer .ai-edit-send.ui-button {

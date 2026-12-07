@@ -17,6 +17,7 @@ export default function AccessLogin({
   setupRequired: boolean;
 }) {
   const router = useRouter();
+  const [username, setUsername] = useState("owner");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -29,7 +30,7 @@ export default function AccessLogin({
       const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify({ username, password }),
       });
       const result = (await response.json().catch(() => ({}))) as { error?: string };
       if (!response.ok) throw new Error(result.error || "登录失败。");
@@ -53,7 +54,7 @@ export default function AccessLogin({
         <h1>{configured ? "登录创作空间" : "先配置访问密码"}</h1>
         <p>
           {configured
-            ? "此工作区仅供授权使用者访问。"
+            ? "使用团队账号进入工作区。首次部署的管理员用户名为 owner，初始密码与 ORANGECOMEDY_ACCESS_PASSWORD 相同。"
             : "生产模式已默认锁定。请在服务端配置访问密码并重启应用。"}
         </p>
         {setupRequired && (
@@ -63,7 +64,18 @@ export default function AccessLogin({
         )}
         {configured ? (
           <form onSubmit={submit}>
-            <Label htmlFor="access-password">访问密码</Label>
+            <Label htmlFor="access-username">用户名</Label>
+            <Input
+              id="access-username"
+              type="text"
+              autoComplete="username"
+              value={username}
+              onChange={(event) => setUsername(event.target.value)}
+              minLength={3}
+              required
+              autoFocus
+            />
+            <Label htmlFor="access-password">密码</Label>
             <Input
               id="access-password"
               type="password"
@@ -72,7 +84,6 @@ export default function AccessLogin({
               onChange={(event) => setPassword(event.target.value)}
               minLength={12}
               required
-              autoFocus
             />
             {error && (
               <div className="access-login-error" role="alert">
@@ -83,7 +94,7 @@ export default function AccessLogin({
               variant="default"
               size="default"
               type="submit"
-              disabled={busy || password.length < 12}
+              disabled={busy || password.length < 12 || username.trim().length < 3}
             >
               {busy ? "正在验证…" : "进入工作区"}
             </Button>
@@ -91,7 +102,7 @@ export default function AccessLogin({
         ) : (
           <div className="access-login-setup">
             <code>ORANGECOMEDY_ACCESS_PASSWORD=至少 12 位随机密码</code>
-            <span>写入服务端环境变量或未提交的 .env.local，然后重启应用。</span>
+            <span>写入服务端环境变量或未提交的 .env.local，然后重启应用。首个管理员为 owner。</span>
           </div>
         )}
       </section>

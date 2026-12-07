@@ -8,7 +8,11 @@ export { sleep } from "./async-utils";
 
 export function enqueueCreativePipeline(
   projectId: string,
-  options: { resumeFromJobId?: string; stopAfter?: CreativeStopAfter } = {},
+  options: {
+    resumeFromJobId?: string;
+    stopAfter?: CreativeStopAfter;
+    billedUserId?: string;
+  } = {},
 ): string {
   const { job, created } = getOrCreateActiveJob(projectId, "creative", {
     workflow: "guided",

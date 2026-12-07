@@ -2,11 +2,24 @@ import "server-only";
 import { getModelProfile, resolveModelEndpoint } from "./model-settings";
 import { streamWithCompatibilityFallback } from "./llm-transport";
 import { creativeToolDefinitions, runCreativeTool } from "./creative-tools";
+import { accumulateTokenUsage, getTokenUsageContext } from "./token-usage";
 import {
   groundToolClaims,
   toolResultHasUsableEvidence,
   type ToolExecutionRecord,
 } from "./tool-truth";
+
+function rememberCompletionUsage(
+  profile: NonNullable<ReturnType<typeof getModelProfile>>,
+  usage: { promptTokens: number; completionTokens: number; totalTokens: number } | null | undefined,
+) {
+  const ctx = getTokenUsageContext();
+  if (ctx) {
+    ctx.provider = ctx.provider ?? profile.name;
+    ctx.model = ctx.model ?? profile.model;
+  }
+  accumulateTokenUsage(usage ?? null);
+}
 
 export type AgentToolEvent = {
   id: string;
@@ -90,6 +103,7 @@ export async function callAgent<T>(
       : undefined,
     hooks.maxOutputTokens,
   );
+  rememberCompletionUsage(profile, completion.usage);
   if (!completion.content.trim())
     throw new Error(`模型服务没有返回内容（Agent：${role}，模型：${profile.model}）。`);
   return jsonFromText(completion.content) as T;
@@ -131,6 +145,7 @@ export async function callAgentWithTools<T>(
       tools,
       role,
     );
+    rememberCompletionUsage(profile, completion.usage);
     hooks.onModel?.({ round: round + 1, action: "completed" });
     if (!completion.toolCalls.length) {
       if (!completion.content.trim()) throw new Error("模型服务未返回内容");

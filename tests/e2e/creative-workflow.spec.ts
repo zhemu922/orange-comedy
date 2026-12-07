@@ -120,7 +120,8 @@ async function openProject(page: Page, project: ProjectBundle) {
     } else await route.continue();
   });
   await page.goto(`/projects/${projectId}`);
-  await page.getByLabel("访问密码").fill("orange-comedy-playwright-test-password");
+  await page.getByLabel("用户名").fill("owner");
+  await page.getByLabel("密码").fill("orange-comedy-playwright-test-password");
   await page.getByRole("button", { name: "进入工作区" }).click();
   await expect(page.getByRole("heading", { name: project.title, exact: true })).toBeVisible();
 }

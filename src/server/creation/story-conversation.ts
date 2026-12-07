@@ -30,6 +30,7 @@ import { enqueueCreativePipeline } from "@/lib/pipeline";
 import { MAX_EPISODE_DURATION_SECONDS, clampEpisodeDuration } from "@/lib/production-limits";
 import { creationConversationInstructions } from "@/lib/prompts/creative-conversation";
 import { resolveMatchedSkill } from "@/lib/skills";
+import { createBilledEventStream } from "@/lib/billed-event-stream";
 import { createEventStream } from "@/lib/sse";
 import type {
   CreativeConversationMemory,
@@ -51,9 +52,14 @@ type Step = {
   toolName?: string;
 };
 
-export function createStoryConversation(body: CreationConversationInput) {
+export function createStoryConversation(
+  body: CreationConversationInput,
+  billing: { userId?: string | null } = {},
+) {
   const context = prepareCreationContext(body);
-  if (context.directSearchCategory) return createResearchConversation(context);
+  if (context.directSearchCategory)
+    return createResearchConversation(context, { userId: billing.userId });
+
   const {
     sessionId,
     existingSession,
@@ -133,7 +139,7 @@ export function createStoryConversation(body: CreationConversationInput) {
     );
   }
 
-  return createEventStream(async (emit) => {
+  return createBilledEventStream({ userId: billing.userId, note: "创作对话" }, async (emit) => {
     emit("session", { sessionId });
     saveCreationSession(
       sessionId,

@@ -305,4 +305,83 @@ export function initializeDatabaseSchema(db: Database.Database): void {
     );
     CREATE INDEX IF NOT EXISTS idx_skill_activations_skill ON skill_activations(skill_id);
   `);
+
+  // Team / multi-user commercial foundation (single workspace org).
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS users (
+      id TEXT PRIMARY KEY,
+      username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+      display_name TEXT NOT NULL,
+      password_hash TEXT NOT NULL,
+      role TEXT NOT NULL CHECK (role IN ('owner', 'admin', 'editor', 'viewer')),
+      active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS user_budgets (
+      user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      monthly_limit_cents INTEGER,
+      updated_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS team_budget (
+      id TEXT PRIMARY KEY CHECK (id = 'default'),
+      monthly_limit_cents INTEGER,
+      currency TEXT NOT NULL DEFAULT 'CNY',
+      updated_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS project_budgets (
+      project_id TEXT PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
+      limit_cents INTEGER NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS cost_rate_card (
+      id TEXT PRIMARY KEY,
+      category TEXT NOT NULL CHECK (category IN ('text', 'image', 'video', 'other')),
+      unit TEXT NOT NULL,
+      unit_cost_cents INTEGER NOT NULL,
+      label TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS cost_ledger (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id),
+      project_id TEXT REFERENCES projects(id) ON DELETE SET NULL,
+      job_id TEXT REFERENCES jobs(id) ON DELETE SET NULL,
+      category TEXT NOT NULL CHECK (category IN ('text', 'image', 'video', 'other')),
+      provider TEXT,
+      model TEXT,
+      quantity REAL NOT NULL,
+      unit TEXT NOT NULL,
+      unit_cost_cents INTEGER NOT NULL,
+      amount_cents INTEGER NOT NULL,
+      note TEXT,
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS team_assets (
+      id TEXT PRIMARY KEY,
+      kind TEXT NOT NULL CHECK (kind IN ('character')),
+      name TEXT NOT NULL,
+      payload_json TEXT NOT NULL,
+      owner_user_id TEXT NOT NULL REFERENCES users(id),
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_users_active_role ON users(active, role);
+    CREATE INDEX IF NOT EXISTS idx_cost_ledger_created ON cost_ledger(created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_cost_ledger_user_created ON cost_ledger(user_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_cost_ledger_project ON cost_ledger(project_id, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_team_assets_owner ON team_assets(owner_user_id, updated_at DESC);
+  `);
+
+  const projectOwnerColumns = db.pragma("table_info(projects)") as Array<{ name: string }>;
+  if (!projectOwnerColumns.some((column) => column.name === "owner_user_id")) {
+    db.exec("ALTER TABLE projects ADD COLUMN owner_user_id TEXT");
+  }
+
+  const ledgerColumns = db.pragma("table_info(cost_ledger)") as Array<{ name: string }>;
+  for (const column of ["prompt_tokens", "completion_tokens", "total_tokens"] as const) {
+    if (!ledgerColumns.some((item) => item.name === column)) {
+      db.exec(`ALTER TABLE cost_ledger ADD COLUMN ${column} INTEGER`);
+    }
+  }
 }

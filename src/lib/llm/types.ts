@@ -18,7 +18,13 @@ export type CompletionToolCall = {
   function: { name: string; arguments: string };
 };
 
-export type CompletionResult = { content: string; toolCalls: CompletionToolCall[] };
+export type { TokenUsageReport } from "./usage";
+
+export type CompletionResult = {
+  content: string;
+  toolCalls: CompletionToolCall[];
+  usage?: import("./usage").TokenUsageReport | null;
+};
 
 export function modelGenerationLimits(model: string, maxOutputTokens?: number) {
   if (!maxOutputTokens) return {};

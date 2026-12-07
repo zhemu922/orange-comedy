@@ -13,7 +13,8 @@ const protectedApis = [
 
 async function login(page: import("@playwright/test").Page) {
   await page.goto("/projects");
-  await page.getByLabel("访问密码").fill(testPassword);
+  await page.getByLabel("用户名").fill("owner");
+  await page.getByLabel("密码").fill(testPassword);
   await page.getByRole("button", { name: "进入工作区" }).click();
   await expect(page).toHaveURL(/\/projects$/);
   await expect(page.locator(".studio-shell")).toBeVisible();

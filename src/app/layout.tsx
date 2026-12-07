@@ -9,7 +9,9 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="zh-CN" suppressHydrationWarning>
+    // Edge writing suggestions on <textarea> break Windows CJK IME for this app.
+    // Disable document-wide; Chrome ignores the attribute when unused.
+    <html lang="zh-CN" suppressHydrationWarning {...{ writingsuggestions: "off" }}>
       <body>
         <NotificationProvider>{children}</NotificationProvider>
       </body>

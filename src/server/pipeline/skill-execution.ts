@@ -1,11 +1,12 @@
 import "server-only";
 
 import { callAgent } from "@/lib/agents";
-import { setJobProgress } from "@/lib/database";
+import { getJob, setJobProgress } from "@/lib/database";
 import { getModelProfile } from "@/lib/model-settings";
 import { getCreativeSkill, resolveMatchedSkill, type SkillDefinition } from "@/lib/skills";
 import type { SkillMatchContext } from "@/lib/skill-match";
 import type { CreativeSkillId } from "@/lib/skill-catalog";
+import { runWithTokenUsageContext } from "@/lib/token-usage";
 
 function matchDetail(skill: SkillDefinition): string {
   if (skill.matchedSkillIds?.length) {
@@ -67,46 +68,67 @@ export async function executeSkill<T>(
   );
   let result: T;
   try {
-    result = await callAgent<T>(
-      skill.agent,
-      `${skill.instructions}\n\n本阶段额外要求：${instruction}`,
-      input,
-      model,
+    const job = getJob(jobId);
+    const billedUserId =
+      job?.payload && typeof job.payload.billedUserId === "string"
+        ? job.payload.billedUserId
+        : null;
+    const billed = await runWithTokenUsageContext(
       {
-        onProgress: (totalChars) => {
-          receivedChars = totalChars;
-          lastStreamActivityAt = Date.now();
-          const now = Date.now();
-          if (now - lastStreamProgressAt < 8_000) return;
-          lastStreamProgressAt = now;
-          setJobProgress(jobId, {
-            ...trace,
-            message: `模型正在生成：${skill.name}`,
-            detail: `SSE 流式响应已接收约 ${receivedChars.toLocaleString("zh-CN")} 个字符，模型仍在生成。`,
-          });
-        },
-        onActivity: () => {
-          lastStreamActivityAt = Date.now();
-        },
-        onReconnect: ({ attempt, maxAttempts, reason }) =>
-          setJobProgress(jobId, {
-            ...trace,
-            message: `模型连接中断，正在自动重连（${attempt}/${maxAttempts}）`,
-            detail: `${reason}；当前请求会重新提交，未完整的流式输出已清空。`,
-          }),
-        streamTimeoutMs: requestOptions.streamTimeoutMs,
-        maxOutputTokens: requestOptions.maxOutputTokens,
+        userId: billedUserId,
+        projectId: job?.projectId ?? null,
+        jobId,
+        provider: model.name,
+        model: model.model,
+        note: `创作流水线 · ${skill.name}`,
+        autoRecord: true,
       },
+      () =>
+        callAgent<T>(
+          skill.agent,
+          `${skill.instructions}\n\n本阶段额外要求：${instruction}`,
+          input,
+          model,
+          {
+            onProgress: (totalChars) => {
+              receivedChars = totalChars;
+              lastStreamActivityAt = Date.now();
+              const now = Date.now();
+              if (now - lastStreamProgressAt < 8_000) return;
+              lastStreamProgressAt = now;
+              setJobProgress(jobId, {
+                ...trace,
+                message: `模型正在生成：${skill.name}`,
+                detail: `SSE 流式响应已接收约 ${receivedChars.toLocaleString("zh-CN")} 个字符，模型仍在生成。`,
+              });
+            },
+            onActivity: () => {
+              lastStreamActivityAt = Date.now();
+            },
+            onReconnect: ({ attempt, maxAttempts, reason }) =>
+              setJobProgress(jobId, {
+                ...trace,
+                message: `模型连接中断，正在自动重连（${attempt}/${maxAttempts}）`,
+                detail: `${reason}；当前请求会重新提交，未完整的流式输出已清空。`,
+              }),
+            streamTimeoutMs: requestOptions.streamTimeoutMs,
+            maxOutputTokens: requestOptions.maxOutputTokens,
+          },
+        ),
     );
+    result = billed.result;
+    setJobProgress(jobId, {
+      ...trace,
+      message: `模型返回：${skill.name}`,
+      detail:
+        billed.usage.totalTokens > 0
+          ? `收到模型输出（token ${billed.usage.totalTokens.toLocaleString("zh-CN")}：提示 ${billed.usage.promptTokens.toLocaleString("zh-CN")} / 补全 ${billed.usage.completionTokens.toLocaleString("zh-CN")}）。`
+          : "收到模型输出并进入结构校验。",
+    });
   } finally {
     clearInterval(progressTimer);
   }
-  setJobProgress(jobId, {
-    ...trace,
-    message: `模型返回：${skill.name}`,
-    detail: "收到模型输出并进入结构校验。",
-  });
-  return result;
+  return result!;
 }
 
 export function matchedPipelineSkill(

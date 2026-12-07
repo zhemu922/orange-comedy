@@ -1,12 +1,13 @@
-import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import {
-  ACCESS_COOKIE_NAME,
   accessCookie,
-  createAccessToken,
-  getAccessPassword,
+  clearAccessCookie,
+  createUserSessionToken,
   isAccessConfigured,
 } from "@/lib/access-auth";
+import { ensureTeamBootstrap, getUserAuthRow } from "@/lib/database-team";
+import { verifyPassword } from "@/lib/password";
+import { parseLoginInput } from "@/lib/request-validation";
 
 export const runtime = "nodejs";
 
@@ -16,26 +17,42 @@ export async function POST(request: Request) {
       { error: "请在服务端设置至少 12 个字符的 ORANGECOMEDY_ACCESS_PASSWORD 后重启。" },
       { status: 503 },
     );
-  const body = (await request.json().catch(() => null)) as { password?: unknown } | null;
-  const supplied =
-    typeof body?.password === "string" ? Buffer.from(body.password) : Buffer.alloc(0);
-  const expected = Buffer.from(getAccessPassword());
-  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected))
-    return NextResponse.json({ error: "访问密码不正确。" }, { status: 401 });
-  const response = NextResponse.json(
-    { ok: true },
-    { headers: { "Cache-Control": "no-store", "Set-Cookie": accessCookie(createAccessToken()) } },
+
+  ensureTeamBootstrap();
+
+  const parsed = parseLoginInput(await request.json().catch(() => null));
+  if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
+
+  const user = getUserAuthRow(parsed.data.username);
+  if (!user || !user.active || !verifyPassword(parsed.data.password, user.passwordHash)) {
+    return NextResponse.json({ error: "用户名或密码不正确。" }, { status: 401 });
+  }
+
+  return NextResponse.json(
+    {
+      ok: true,
+      user: {
+        id: user.id,
+        username: user.username,
+        displayName: user.displayName,
+        role: user.role,
+      },
+    },
+    {
+      headers: {
+        "Cache-Control": "no-store",
+        "Set-Cookie": accessCookie(createUserSessionToken(user.id)),
+      },
+    },
   );
-  return response;
 }
 
 export async function DELETE() {
-  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
   return NextResponse.json(
     { ok: true },
     {
       headers: {
-        "Set-Cookie": `${ACCESS_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0${secure}`,
+        "Set-Cookie": clearAccessCookie(),
       },
     },
   );

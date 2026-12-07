@@ -9,6 +9,7 @@ import {
   type ConfiguredProfile,
   type TransportHooks,
 } from "./types";
+import { parseTokenUsage, type TokenUsageReport } from "./usage";
 
 export async function streamCompletion(
   endpoint: URL,
@@ -37,6 +38,7 @@ export async function streamCompletion(
         model: profile.model,
         temperature: 0.7,
         stream: true,
+        stream_options: { include_usage: true },
         messages,
         ...modelGenerationLimits(profile.model, maxOutputTokens),
         ...(tools.length ? { tools, tool_choice: "auto" } : {}),
@@ -72,8 +74,11 @@ export async function streamCompletion(
     const toolCalls = new Map<number, CompletionToolCall>();
     let content = "";
     let terminalSeen = false;
+    let usage: TokenUsageReport | null = null;
     const textDecoder = new JsonFieldTextDecoder();
     const consume = (chunk: Record<string, unknown>) => {
+      const parsedUsage = parseTokenUsage(chunk.usage);
+      if (parsedUsage) usage = parsedUsage;
       const choice = (chunk.choices as Array<Record<string, unknown>> | undefined)?.[0];
       if (choice?.finish_reason) terminalSeen = true;
       const delta = choice?.delta as Record<string, unknown> | undefined;
@@ -146,6 +151,7 @@ export async function streamCompletion(
       return {
         content,
         toolCalls: [...toolCalls.entries()].sort(([a], [b]) => a - b).map(([, call]) => call),
+        usage,
       };
     }
     const reader = response.body.getReader();
@@ -193,6 +199,7 @@ export async function streamCompletion(
     return {
       content,
       toolCalls: [...toolCalls.entries()].sort(([a], [b]) => a - b).map(([, call]) => call),
+      usage,
     };
   } catch (error) {
     throw deadline.timeoutError() ?? error;

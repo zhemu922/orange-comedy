@@ -192,7 +192,9 @@
 }
 
 .aui-composer-input,
-.assistant-chat-composer textarea.aui-composer-input {
+.assistant-chat-composer textarea.aui-composer-input,
+.assistant-chat-composer .aui-composer-input,
+.assistant-chat-composer .ui-textarea.aui-composer-input {
   width: 100%;
   min-height: 64px;
   max-height: 180px;
@@ -211,9 +213,16 @@
 
 .aui-composer-input:focus,
 .aui-composer-input:focus-visible,
-.assistant-chat-composer textarea.aui-composer-input:focus-visible {
+.assistant-chat-composer textarea.aui-composer-input:focus-visible,
+.assistant-chat-composer .aui-composer-input:focus-visible,
+.assistant-chat-composer .ui-textarea.aui-composer-input:focus-visible {
   outline: none;
+  border-color: transparent;
   box-shadow: none;
+}
+
+.assistant-chat-composer .aui-composer-input[data-empty="true"]::before {
+  color: var(--muted-foreground);
 }
 
 .aui-composer-toolbar {

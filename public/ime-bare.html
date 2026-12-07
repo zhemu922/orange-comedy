@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>IME bare (no CSS, no React)</title>
+  </head>
+  <body>
+    <h1>纯静态页（无 CSS / 无 React）</h1>
+    <p>若这里 textarea 能输入中文，问题在本站 CSS/脚本；若这里也不行，是 Edge/本机 IME 对 localhost 的问题。</p>
+    <p>1. input</p>
+    <input id="a" style="width: 100%; height: 36px; font-size: 16px" />
+    <p>2. textarea</p>
+    <textarea id="b" rows="4" style="width: 100%; font-size: 16px"></textarea>
+    <p>3. contenteditable</p>
+    <div
+      id="c"
+      contenteditable="true"
+      style="min-height: 72px; border: 1px solid #333; padding: 8px; font-size: 16px"
+    ></div>
+  </body>
+</html>

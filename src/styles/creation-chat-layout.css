@@ -249,10 +249,20 @@
 }
 
 .creation-chat-primary .creative-chat-composer .ui-textarea,
-.creation-chat-primary .creative-chat-composer textarea {
+.creation-chat-primary .creative-chat-composer textarea,
+.creation-chat-primary .creative-chat-composer .aui-composer-input {
   min-height: 72px;
   font-size: var(--text-body-lg);
   line-height: 1.55;
+}
+
+.creation-chat-primary .creative-chat-composer .aui-composer-shell .ui-textarea,
+.creation-chat-primary .creative-chat-composer .aui-composer-shell .aui-composer-input {
+  min-height: 64px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .creation-chat-primary .creation-chat-tools-note svg {

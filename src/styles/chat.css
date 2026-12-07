@@ -153,7 +153,8 @@
 
 .creative-chat-composer textarea,
 .creative-chat-composer .ui-textarea,
-.ai-edit-composer textarea {
+.ai-edit-composer textarea,
+.ai-edit-composer .ui-textarea {
   min-height: 72px;
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -161,6 +162,18 @@
   color: var(--foreground);
   font-size: var(--text-body);
   line-height: 1.5;
+}
+
+/* Composer shell already provides the chrome; keep the field itself bare. */
+.creative-chat-composer .aui-composer-shell .ui-textarea,
+.creative-chat-composer .aui-composer-shell textarea,
+.assistant-chat-composer .aui-composer-shell .ui-textarea,
+.assistant-chat-composer .aui-composer-shell textarea {
+  min-height: 64px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .creative-chat-message {

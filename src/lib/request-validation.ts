@@ -599,3 +599,205 @@ export function parseSkillsCommand(value: unknown): ValidationResult<SkillComman
 }
 
 export { parseSettingsCommand, parseVideoProviderInput } from "./settings-validation";
+
+export type LoginInput = { username: string; password: string };
+
+export function parseLoginInput(value: unknown): ValidationResult<LoginInput> {
+  if (!isRecord(value)) return { ok: false, error: "请求内容必须是 JSON 对象。" };
+  const username =
+    typeof value.username === "string"
+      ? value.username.trim()
+      : typeof value.password === "string" && typeof value.username !== "string"
+        ? "owner"
+        : "";
+  // Backward-compatible: password-only body logs in as owner during migration.
+  const password = typeof value.password === "string" ? value.password : "";
+  if (!password) return { ok: false, error: "请输入密码。" };
+  if (password.length < 12) return { ok: false, error: "密码至少 12 个字符。" };
+  const resolvedUsername = username || (typeof value.username !== "string" ? "owner" : "");
+  if (!resolvedUsername) return { ok: false, error: "请输入用户名。" };
+  return { ok: true, data: { username: resolvedUsername, password } };
+}
+
+export function parseTeamMemberCreateInput(value: unknown): ValidationResult<{
+  username: string;
+  displayName: string;
+  password: string;
+  role: "admin" | "editor" | "viewer";
+  monthlyLimitCents?: number | null;
+}> {
+  if (!isRecord(value)) return { ok: false, error: "请求内容必须是 JSON 对象。" };
+  if (typeof value.username !== "string" || !value.username.trim())
+    return { ok: false, error: "请填写用户名。" };
+  if (typeof value.password !== "string" || value.password.length < 12)
+    return { ok: false, error: "密码至少 12 个字符。" };
+  if (value.role !== "admin" && value.role !== "editor" && value.role !== "viewer")
+    return { ok: false, error: "角色无效。" };
+  let monthlyLimitCents: number | null | undefined;
+  if (value.monthlyLimitCents !== undefined) {
+    if (value.monthlyLimitCents === null) monthlyLimitCents = null;
+    else if (
+      typeof value.monthlyLimitCents !== "number" ||
+      !Number.isFinite(value.monthlyLimitCents) ||
+      value.monthlyLimitCents < 0
+    ) {
+      return { ok: false, error: "席位月额度无效。" };
+    } else monthlyLimitCents = Math.round(value.monthlyLimitCents);
+  }
+  return {
+    ok: true,
+    data: {
+      username: value.username.trim(),
+      displayName:
+        typeof value.displayName === "string" && value.displayName.trim()
+          ? value.displayName.trim()
+          : value.username.trim(),
+      password: value.password,
+      role: value.role,
+      monthlyLimitCents,
+    },
+  };
+}
+
+export function parseTeamMemberPatchInput(value: unknown): ValidationResult<{
+  userId: string;
+  patch: {
+    displayName?: string;
+    role?: "admin" | "editor" | "viewer";
+    monthlyLimitCents?: number | null;
+    password?: string;
+  };
+}> {
+  if (!isRecord(value)) return { ok: false, error: "请求内容必须是 JSON 对象。" };
+  if (typeof value.userId !== "string" || !value.userId.trim())
+    return { ok: false, error: "请提供成员编号。" };
+  const patch: {
+    displayName?: string;
+    role?: "admin" | "editor" | "viewer";
+    monthlyLimitCents?: number | null;
+    password?: string;
+  } = {};
+  if (value.displayName !== undefined) {
+    if (typeof value.displayName !== "string" || !value.displayName.trim())
+      return { ok: false, error: "显示名无效。" };
+    patch.displayName = value.displayName.trim();
+  }
+  if (value.role !== undefined) {
+    if (value.role !== "admin" && value.role !== "editor" && value.role !== "viewer")
+      return { ok: false, error: "角色无效。" };
+    patch.role = value.role;
+  }
+  if (value.monthlyLimitCents !== undefined) {
+    if (value.monthlyLimitCents === null) patch.monthlyLimitCents = null;
+    else if (
+      typeof value.monthlyLimitCents !== "number" ||
+      !Number.isFinite(value.monthlyLimitCents) ||
+      value.monthlyLimitCents < 0
+    ) {
+      return { ok: false, error: "席位月额度无效。" };
+    } else patch.monthlyLimitCents = Math.round(value.monthlyLimitCents);
+  }
+  if (value.password !== undefined) {
+    if (typeof value.password !== "string" || value.password.length < 12)
+      return { ok: false, error: "密码至少 12 个字符。" };
+    patch.password = value.password;
+  }
+  if (Object.keys(patch).length === 0) return { ok: false, error: "没有可更新的字段。" };
+  return { ok: true, data: { userId: value.userId, patch } };
+}
+
+export function parseTeamBudgetInput(value: unknown): ValidationResult<{
+  teamMonthlyLimitCents?: number | null;
+  projectId?: string;
+  projectLimitCents?: number | null;
+  rate?: {
+    category: "text" | "image" | "video" | "other";
+    unit: string;
+    unitCostCents: number;
+    label: string;
+  };
+}> {
+  if (!isRecord(value)) return { ok: false, error: "请求内容必须是 JSON 对象。" };
+  const data: {
+    teamMonthlyLimitCents?: number | null;
+    projectId?: string;
+    projectLimitCents?: number | null;
+    rate?: {
+      category: "text" | "image" | "video" | "other";
+      unit: string;
+      unitCostCents: number;
+      label: string;
+    };
+  } = {};
+  if (value.teamMonthlyLimitCents !== undefined) {
+    if (value.teamMonthlyLimitCents === null) data.teamMonthlyLimitCents = null;
+    else if (
+      typeof value.teamMonthlyLimitCents !== "number" ||
+      !Number.isFinite(value.teamMonthlyLimitCents) ||
+      value.teamMonthlyLimitCents < 0
+    ) {
+      return { ok: false, error: "团队月预算无效。" };
+    } else data.teamMonthlyLimitCents = Math.round(value.teamMonthlyLimitCents);
+  }
+  if (value.projectId !== undefined || value.projectLimitCents !== undefined) {
+    if (typeof value.projectId !== "string" || !UUID_PATTERN.test(value.projectId))
+      return { ok: false, error: "项目编号无效。" };
+    data.projectId = value.projectId;
+    if (value.projectLimitCents === null) data.projectLimitCents = null;
+    else if (
+      typeof value.projectLimitCents !== "number" ||
+      !Number.isFinite(value.projectLimitCents) ||
+      value.projectLimitCents < 0
+    ) {
+      return { ok: false, error: "项目预算无效。" };
+    } else data.projectLimitCents = Math.round(value.projectLimitCents);
+  }
+  if (value.rate !== undefined) {
+    if (!isRecord(value.rate)) return { ok: false, error: "单价卡无效。" };
+    const category = value.rate.category;
+    if (
+      category !== "text" &&
+      category !== "image" &&
+      category !== "video" &&
+      category !== "other"
+    ) {
+      return { ok: false, error: "单价类别无效。" };
+    }
+    if (typeof value.rate.unit !== "string" || !value.rate.unit.trim())
+      return { ok: false, error: "计价单位无效。" };
+    if (
+      typeof value.rate.unitCostCents !== "number" ||
+      !Number.isFinite(value.rate.unitCostCents) ||
+      value.rate.unitCostCents < 0
+    ) {
+      return { ok: false, error: "单价无效。" };
+    }
+    if (typeof value.rate.label !== "string" || !value.rate.label.trim())
+      return { ok: false, error: "单价名称无效。" };
+    data.rate = {
+      category,
+      unit: value.rate.unit.trim(),
+      unitCostCents: Math.round(value.rate.unitCostCents),
+      label: value.rate.label.trim(),
+    };
+  }
+  if (
+    data.teamMonthlyLimitCents === undefined &&
+    data.projectId === undefined &&
+    data.rate === undefined
+  ) {
+    return { ok: false, error: "没有可更新的预算字段。" };
+  }
+  return { ok: true, data };
+}
+
+export function parseTeamAssetCreateInput(value: unknown): ValidationResult<{
+  name: string;
+  payload: Record<string, unknown>;
+}> {
+  if (!isRecord(value)) return { ok: false, error: "请求内容必须是 JSON 对象。" };
+  if (typeof value.name !== "string" || !value.name.trim())
+    return { ok: false, error: "请填写资产名称。" };
+  if (!isRecord(value.payload)) return { ok: false, error: "资产内容必须是对象。" };
+  return { ok: true, data: { name: value.name.trim(), payload: value.payload } };
+}
