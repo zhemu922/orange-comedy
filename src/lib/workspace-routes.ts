@@ -28,6 +28,7 @@ export const workspacePaths = {
   trash: "/trash",
   logs: "/settings/logs",
   team: "/settings/team",
+  costs: "/settings/costs",
   vendor: (id: string) => `/settings/models/vendors?vendor=${encodeURIComponent(id)}`,
   session: (id: string) => `/sessions/${encodeURIComponent(id)}`,
   project: (id: string) => `/projects/${encodeURIComponent(id)}`,
@@ -87,7 +88,7 @@ export function resolveWorkspaceRoute(pathname: string, search = ""): WorkspaceR
   if (pathname === workspacePaths.logs) {
     return { ...defaults, module: "models", page: "models", modelTab: "logs" };
   }
-  if (pathname === workspacePaths.team) {
+  if (pathname === workspacePaths.team || pathname === workspacePaths.costs) {
     return { ...defaults, module: "models", page: "models", modelTab: "overview" };
   }
   if (segments[0] === "settings" && segments[1] === "models" && segments.length <= 3) {

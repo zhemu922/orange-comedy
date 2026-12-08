@@ -6,6 +6,8 @@ import { hashPassword } from "./password";
 import { getAccessPassword, isAccessConfigured } from "./access-auth-config";
 import type {
   CostCategory,
+  CostDashboard,
+  CostDashboardBucket,
   CostLedgerEntry,
   CostRateCardEntry,
   SessionUser,
@@ -397,16 +399,8 @@ export function recordCostLedger(input: {
   };
 }
 
-export function listCostLedger(limit = 100): CostLedgerEntry[] {
-  const rows = db
-    .prepare(
-      `SELECT id, user_id, project_id, job_id, category, provider, model,
-        quantity, unit, unit_cost_cents, amount_cents, note,
-        prompt_tokens, completion_tokens, total_tokens, created_at
-       FROM cost_ledger ORDER BY created_at DESC, rowid DESC LIMIT ?`,
-    )
-    .all(Math.min(Math.max(limit, 1), 500)) as Array<Record<string, unknown>>;
-  return rows.map((row) => ({
+function mapLedgerRow(row: Record<string, unknown>): CostLedgerEntry {
+  return {
     id: String(row.id),
     userId: String(row.user_id),
     projectId: row.project_id ? String(row.project_id) : null,
@@ -430,7 +424,169 @@ export function listCostLedger(limit = 100): CostLedgerEntry[] {
     totalTokens:
       row.total_tokens === null || row.total_tokens === undefined ? null : Number(row.total_tokens),
     createdAt: String(row.created_at),
-  }));
+  };
+}
+
+export function listCostLedger(limit = 100): CostLedgerEntry[] {
+  const rows = db
+    .prepare(
+      `SELECT id, user_id, project_id, job_id, category, provider, model,
+        quantity, unit, unit_cost_cents, amount_cents, note,
+        prompt_tokens, completion_tokens, total_tokens, created_at
+       FROM cost_ledger ORDER BY created_at DESC, rowid DESC LIMIT ?`,
+    )
+    .all(Math.min(Math.max(limit, 1), 500)) as Array<Record<string, unknown>>;
+  return rows.map(mapLedgerRow);
+}
+
+export function hasCostEntryForJob(jobId: string): boolean {
+  if (!jobId.trim()) return false;
+  const row = db.prepare("SELECT 1 AS ok FROM cost_ledger WHERE job_id = ? LIMIT 1").get(jobId) as
+    | { ok: number }
+    | undefined;
+  return Boolean(row);
+}
+
+function monthRangeIso(now = new Date()): { from: string; to: string } {
+  const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const to = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+  return { from: from.toISOString(), to: to.toISOString() };
+}
+
+const CATEGORY_LABELS: Record<CostCategory, string> = {
+  text: "文本",
+  image: "图像",
+  video: "视频",
+  other: "其他",
+};
+
+export function getCostDashboard(input?: {
+  from?: string | null;
+  to?: string | null;
+  projectId?: string | null;
+  limit?: number;
+}): CostDashboard {
+  const defaults = monthRangeIso();
+  const from = input?.from?.trim() || defaults.from;
+  const to = input?.to?.trim() || defaults.to;
+  const projectId = input?.projectId?.trim() || null;
+  const recentLimit = Math.min(Math.max(input?.limit ?? 40, 1), 200);
+
+  const wherePlain = projectId
+    ? "created_at >= ? AND created_at < ? AND project_id = ?"
+    : "created_at >= ? AND created_at < ?";
+  const wherePrefixed = projectId
+    ? "cost_ledger.created_at >= ? AND cost_ledger.created_at < ? AND cost_ledger.project_id = ?"
+    : "cost_ledger.created_at >= ? AND cost_ledger.created_at < ?";
+  const params = projectId ? [from, to, projectId] : [from, to];
+
+  const totalsRow = db
+    .prepare(
+      `SELECT
+         COALESCE(SUM(amount_cents), 0) AS amount_cents,
+         COUNT(*) AS entries,
+         COALESCE(SUM(prompt_tokens), 0) AS prompt_tokens,
+         COALESCE(SUM(completion_tokens), 0) AS completion_tokens,
+         COALESCE(SUM(total_tokens), 0) AS total_tokens
+       FROM cost_ledger WHERE ${wherePlain}`,
+    )
+    .get(...params) as Record<string, unknown>;
+
+  const byCategoryRows = db
+    .prepare(
+      `SELECT category AS key,
+         COALESCE(SUM(amount_cents), 0) AS amount_cents,
+         COALESCE(SUM(quantity), 0) AS quantity,
+         COUNT(*) AS entries
+       FROM cost_ledger WHERE ${wherePlain}
+       GROUP BY category ORDER BY amount_cents DESC`,
+    )
+    .all(...params) as Array<Record<string, unknown>>;
+
+  const byDayRows = db
+    .prepare(
+      `SELECT substr(created_at, 1, 10) AS key,
+         COALESCE(SUM(amount_cents), 0) AS amount_cents,
+         COALESCE(SUM(quantity), 0) AS quantity,
+         COUNT(*) AS entries
+       FROM cost_ledger WHERE ${wherePlain}
+       GROUP BY substr(created_at, 1, 10) ORDER BY key ASC`,
+    )
+    .all(...params) as Array<Record<string, unknown>>;
+
+  const byProjectRows = db
+    .prepare(
+      `SELECT
+         cost_ledger.project_id AS key,
+         COALESCE(projects.title, CASE WHEN cost_ledger.project_id IS NULL THEN '未关联项目' ELSE cost_ledger.project_id END) AS label,
+         COALESCE(SUM(cost_ledger.amount_cents), 0) AS amount_cents,
+         COALESCE(SUM(cost_ledger.quantity), 0) AS quantity,
+         COUNT(*) AS entries
+       FROM cost_ledger
+       LEFT JOIN projects ON projects.id = cost_ledger.project_id
+       WHERE ${wherePrefixed}
+       GROUP BY cost_ledger.project_id
+       ORDER BY amount_cents DESC
+       LIMIT 30`,
+    )
+    .all(...params) as Array<Record<string, unknown>>;
+
+  const byMemberRows = db
+    .prepare(
+      `SELECT
+         cost_ledger.user_id AS key,
+         COALESCE(users.display_name, cost_ledger.user_id) AS label,
+         COALESCE(SUM(cost_ledger.amount_cents), 0) AS amount_cents,
+         COALESCE(SUM(cost_ledger.quantity), 0) AS quantity,
+         COUNT(*) AS entries
+       FROM cost_ledger
+       LEFT JOIN users ON users.id = cost_ledger.user_id
+       WHERE ${wherePrefixed}
+       GROUP BY cost_ledger.user_id
+       ORDER BY amount_cents DESC`,
+    )
+    .all(...params) as Array<Record<string, unknown>>;
+
+  const recentRows = db
+    .prepare(
+      `SELECT id, user_id, project_id, job_id, category, provider, model,
+        quantity, unit, unit_cost_cents, amount_cents, note,
+        prompt_tokens, completion_tokens, total_tokens, created_at
+       FROM cost_ledger WHERE ${wherePlain}
+       ORDER BY created_at DESC, rowid DESC LIMIT ?`,
+    )
+    .all(...params, recentLimit) as Array<Record<string, unknown>>;
+
+  const toBucket = (
+    rows: Array<Record<string, unknown>>,
+    labelFor: (row: Record<string, unknown>) => string,
+  ): CostDashboardBucket[] =>
+    rows.map((row) => ({
+      key: String(row.key ?? ""),
+      label: labelFor(row),
+      amountCents: Number(row.amount_cents ?? 0),
+      entries: Number(row.entries ?? 0),
+      quantity: Number(row.quantity ?? 0),
+    }));
+
+  return {
+    range: { from, to },
+    totals: {
+      amountCents: Number(totalsRow.amount_cents ?? 0),
+      entries: Number(totalsRow.entries ?? 0),
+      promptTokens: Number(totalsRow.prompt_tokens ?? 0),
+      completionTokens: Number(totalsRow.completion_tokens ?? 0),
+      totalTokens: Number(totalsRow.total_tokens ?? 0),
+    },
+    byCategory: toBucket(byCategoryRows, (row) => {
+      const key = String(row.key ?? "other") as CostCategory;
+      return CATEGORY_LABELS[key] ?? key;
+    }),
+    byDay: toBucket(byDayRows, (row) => String(row.key ?? "")),
+    byProject: toBucket(byProjectRows, (row) => String(row.label ?? row.key ?? "未关联项目")),
+    byMember: toBucket(byMemberRows, (row) => String(row.label ?? row.key ?? "未知成员")),
+    recent: recentRows.map(mapLedgerRow),
+  };
 }
 
 export function listTeamAssets(): TeamAsset[] {

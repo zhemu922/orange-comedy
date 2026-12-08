@@ -3,7 +3,15 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { CostLedgerEntry, TeamAsset, TeamBudgetSnapshot, TeamMember } from "@/lib/team-types";
+import type {
+  CostDashboard,
+  CostLedgerEntry,
+  TeamAsset,
+  TeamBudgetSnapshot,
+  TeamMember,
+} from "@/lib/team-types";
+import { workspacePaths } from "@/lib/workspace-routes";
+import Link from "next/link";
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
 type TeamOverview = {
@@ -11,6 +19,7 @@ type TeamOverview = {
   budget: TeamBudgetSnapshot;
   ledger: CostLedgerEntry[];
   assets: TeamAsset[];
+  costs?: CostDashboard;
 };
 
 function yuan(cents: number | null | undefined): string {
@@ -134,6 +143,17 @@ export function TeamSettingsPage() {
       <header className="team-settings-header">
         <h1>团队与预算</h1>
         <p>对齐可采购最小集：成员角色、共享成本账本、席位月额度、团队资产库。不做画布实时协同。</p>
+        <p>
+          <Link className="cost-dashboard-link" href={workspacePaths.costs}>
+            打开成本看板
+          </Link>
+          {data.costs ? (
+            <span className="muted">
+              {" "}
+              · 本月已汇总 {yuan(data.costs.totals.amountCents)} / {data.costs.totals.entries} 笔
+            </span>
+          ) : null}
+        </p>
       </header>
 
       {error ? (
@@ -248,8 +268,8 @@ export function TeamSettingsPage() {
         <h2>最近账本</h2>
         {data.ledger.length === 0 ? (
           <p className="muted">
-            尚无入账记录。对话/字段修订/创作流水线会在模型返回后按真实 token
-            写入；视频渲染仍按预估秒数入账。
+            尚无入账记录。对话/字段修订/创作流水线按真实 token
+            入账；图像在成功出图后按张入账；视频在成功后按分镜时长秒数入账。
           </p>
         ) : (
           <ul className="team-ledger-list">

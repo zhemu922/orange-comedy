@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { SidebarHint } from "@/components/workspace/sidebar-hint";
 import type { ProviderCapabilities as Providers } from "@/lib/types";
 import type { SettingsTab, StudioModule } from "@/lib/workspace-routes";
-import { Layers3, ScrollText, Server, Trash2, Users } from "lucide-react";
+import { ChartColumn, Layers3, ScrollText, Server, Trash2, Users } from "lucide-react";
 
 export function SidebarToolsSection({
   collapsed,
@@ -66,6 +66,7 @@ export function SidebarManagementSection({
   onOpenLogs,
   onOpenTrash,
   onOpenTeam,
+  onOpenCosts,
 }: {
   collapsed: boolean;
   studioModule: StudioModule;
@@ -74,6 +75,7 @@ export function SidebarManagementSection({
   onOpenLogs: () => void;
   onOpenTrash: () => void;
   onOpenTeam: () => void;
+  onOpenCosts: () => void;
 }) {
   return (
     <section className="sidebar-menu-section sidebar-management-section" aria-label="管理">
@@ -88,6 +90,18 @@ export function SidebarManagementSection({
           onClick={onOpenTeam}
         >
           <Users size={17} /> <span>团队与预算</span>
+        </Button>
+      </SidebarHint>
+      <SidebarHint enabled={collapsed} label="成本看板">
+        <Button
+          unstyled
+          variant="default"
+          size="default"
+          className="side-link"
+          aria-label="成本看板"
+          onClick={onOpenCosts}
+        >
+          <ChartColumn size={17} /> <span>成本看板</span>
         </Button>
       </SidebarHint>
       <SidebarHint enabled={collapsed} label="错误日志">

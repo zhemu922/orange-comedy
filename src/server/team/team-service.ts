@@ -4,6 +4,7 @@ import {
   createTeamAsset,
   createTeamMember,
   deleteTeamAsset,
+  getCostDashboard,
   getTeamBudgetSnapshot,
   listCostLedger,
   listTeamAssets,
@@ -29,7 +30,21 @@ export function getTeamOverview() {
     budget: getTeamBudgetSnapshot(),
     ledger: listCostLedger(50),
     assets: listTeamAssets(),
+    costs: getCostDashboard({ limit: 20 }),
   };
+}
+
+export function getTeamCostDashboard(input?: {
+  from?: string | null;
+  to?: string | null;
+  projectId?: string | null;
+}) {
+  return getCostDashboard({
+    from: input?.from,
+    to: input?.to,
+    projectId: input?.projectId,
+    limit: 80,
+  });
 }
 
 export function inviteMember(

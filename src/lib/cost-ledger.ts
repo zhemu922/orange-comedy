@@ -6,6 +6,7 @@ import {
   getTeamBudgetSnapshot,
   getUserMonthSpend,
   getUserMonthlyLimit,
+  hasCostEntryForJob,
   recordCostLedger,
 } from "./database-team";
 import type { CostCategory, SessionUser } from "./team-types";
@@ -85,10 +86,16 @@ export function assertWithinBudget(
 }
 
 export function chargeEstimatedCost(user: SessionUser, input: CostEstimateInput) {
+  return chargeEstimatedCostForUser(user.id, input);
+}
+
+/** Record estimated media/text cost for a known user id (job completion path). */
+export function chargeEstimatedCostForUser(userId: string, input: CostEstimateInput) {
+  if (!userId.trim()) return null;
   const rate = getRate(input.category);
   if (!rate) return null;
   return recordCostLedger({
-    userId: user.id,
+    userId,
     projectId: input.projectId,
     jobId: input.jobId,
     category: input.category,
@@ -108,4 +115,43 @@ export function defaultQuantityForJob(kind: string): { category: CostCategory; q
     return { category: "image", quantity: 1 };
   if (kind === "video_render" || kind === "render") return { category: "video", quantity: 5 };
   return { category: "other", quantity: 1 };
+}
+
+/** Sum storyboard durations; fall back to 5s per shot when duration is missing. */
+export function estimateVideoSeconds(shots: ReadonlyArray<{ duration?: number | null }>): number {
+  if (!shots.length) return 5;
+  const total = shots.reduce((sum, shot) => {
+    const duration = Number(shot.duration);
+    if (Number.isFinite(duration) && duration > 0) return sum + duration;
+    return sum + 5;
+  }, 0);
+  return Math.max(1, Math.round(total));
+}
+
+/**
+ * Charge once per job after successful media generation.
+ * Skips when billedUserId missing or this job already has a ledger row.
+ */
+export function chargeJobMediaCost(input: {
+  jobId: string;
+  billedUserId?: string | null;
+  projectId: string;
+  category: CostCategory;
+  quantity: number;
+  provider?: string | null;
+  model?: string | null;
+  note: string;
+}) {
+  const userId = typeof input.billedUserId === "string" ? input.billedUserId.trim() : "";
+  if (!userId || !input.jobId || hasCostEntryForJob(input.jobId)) return null;
+  if (input.quantity <= 0) return null;
+  return chargeEstimatedCostForUser(userId, {
+    category: input.category,
+    quantity: input.quantity,
+    projectId: input.projectId,
+    jobId: input.jobId,
+    provider: input.provider,
+    model: input.model,
+    note: input.note,
+  });
 }

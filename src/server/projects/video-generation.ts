@@ -12,7 +12,11 @@ function result(
   return { body, status };
 }
 
-export function queueVideoGeneration(id: string, input: VideoRenderInput) {
+export function queueVideoGeneration(
+  id: string,
+  input: VideoRenderInput,
+  billing: { billedUserId?: string | null; billedSeconds?: number | null } = {},
+) {
   const project = getProject(id);
   if (!project) return result({ error: "项目不存在" }, 404);
   if (project.jobs.some((job) => job.status === "queued" || job.status === "running"))
@@ -52,6 +56,8 @@ export function queueVideoGeneration(id: string, input: VideoRenderInput) {
       episodeId: input.episodeId,
       skipExisting,
       assembleOnly: input.assembleOnly === true,
+      billedUserId: billing.billedUserId ?? null,
+      billedSeconds: billing.billedSeconds ?? null,
     });
     updateProject(id, { status: "generating" });
     setJobProgress(job.id, {

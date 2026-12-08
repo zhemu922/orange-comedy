@@ -60,6 +60,30 @@ export type TeamBudgetSnapshot = {
   rates: CostRateCardEntry[];
 };
 
+export type CostDashboardBucket = {
+  key: string;
+  label: string;
+  amountCents: number;
+  entries: number;
+  quantity: number;
+};
+
+export type CostDashboard = {
+  range: { from: string; to: string };
+  totals: {
+    amountCents: number;
+    entries: number;
+    promptTokens: number;
+    completionTokens: number;
+    totalTokens: number;
+  };
+  byCategory: CostDashboardBucket[];
+  byDay: CostDashboardBucket[];
+  byProject: CostDashboardBucket[];
+  byMember: CostDashboardBucket[];
+  recent: CostLedgerEntry[];
+};
+
 export type TeamAssetKind = "character";
 
 export type TeamAsset = {

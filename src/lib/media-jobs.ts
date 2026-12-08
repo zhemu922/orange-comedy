@@ -2,6 +2,7 @@ import "server-only";
 
 import {
   createJob,
+  getJob,
   getProject,
   setJobProgress,
   updateCharacterImage,
@@ -9,6 +10,7 @@ import {
   updateProject,
   updateShotMedia,
 } from "@/lib/database";
+import { chargeJobMediaCost, estimateVideoSeconds } from "@/lib/cost-ledger";
 import type { JobRecord } from "@/lib/types";
 import {
   generateImage,
@@ -22,6 +24,10 @@ import {
 import { getDirectVideoModelConfig, getModelProfile } from "@/lib/model-settings";
 import { recordErrorLog } from "@/lib/error-logs";
 import { runRenderJob } from "@/lib/pipeline";
+
+function readBilledUserId(payload: Record<string, unknown> | null | undefined): string | null {
+  return typeof payload?.billedUserId === "string" ? payload.billedUserId : null;
+}
 
 export async function runQueuedMediaJob(job: JobRecord) {
   const project = getProject(job.projectId);
@@ -55,6 +61,16 @@ export async function runQueuedMediaJob(job: JobRecord) {
         toolName: "sqlite.persist_character_image",
         provider: "SQLite 本地项目库",
         detail: imagePath,
+      });
+      chargeJobMediaCost({
+        jobId: job.id,
+        billedUserId: readBilledUserId(job.payload),
+        projectId: job.projectId,
+        category: "image",
+        quantity: 1,
+        provider: model.name,
+        model: model.model,
+        note: `图像入账 · 角色参考图 · ${character.name}`,
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : "角色图生成失败";
@@ -100,6 +116,16 @@ export async function runQueuedMediaJob(job: JobRecord) {
         toolName: "sqlite.persist_shot_image",
         provider: "SQLite 本地项目库",
         detail: imagePath,
+      });
+      chargeJobMediaCost({
+        jobId: job.id,
+        billedUserId: readBilledUserId(job.payload),
+        projectId: job.projectId,
+        category: "image",
+        quantity: 1,
+        provider: model.name,
+        model: model.model,
+        note: `图像入账 · 分镜关键帧 · ${shot.sceneTitle}`,
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : "分镜图生成失败";
@@ -148,6 +174,13 @@ export async function runQueuedMediaJob(job: JobRecord) {
     throw new Error("视频模型配置已失效，请检查模型分配后重试。");
   const providerLabel =
     provider === "comfyui" ? "ComfyUI" : (getDirectVideoModelConfig()?.name ?? "视频模型");
+  const billedSecondsRaw = Number(job.payload?.billedSeconds);
+  const billedSeconds =
+    Number.isFinite(billedSecondsRaw) && billedSecondsRaw > 0
+      ? Math.round(billedSecondsRaw)
+      : estimateVideoSeconds(
+          shots.length ? shots : scope.filter((shot) => !selected || selected.has(shot.id)),
+        );
   await runRenderJob(
     project.id,
     job.id,
@@ -200,18 +233,32 @@ export async function runQueuedMediaJob(job: JobRecord) {
     },
     providerLabel,
   );
+  const finished = getJob(job.id);
+  if (finished?.status === "completed") {
+    const videoModel = getDirectVideoModelConfig();
+    chargeJobMediaCost({
+      jobId: job.id,
+      billedUserId: readBilledUserId(job.payload),
+      projectId: job.projectId,
+      category: "video",
+      quantity: billedSeconds,
+      provider: providerLabel,
+      model: videoModel?.model ?? null,
+      note: `视频入账 · 按分镜时长约 ${billedSeconds} 秒`,
+    });
+  }
 }
 
 export function queueImageJob(
   projectId: string,
   kind: "character_image" | "shot_image",
   assetId: string,
+  extraPayload: Record<string, unknown> = {},
 ): string {
-  return createJob(
-    projectId,
-    kind,
-    kind === "character_image" ? { characterId: assetId } : { shotId: assetId },
-  ).id;
+  return createJob(projectId, kind, {
+    ...(kind === "character_image" ? { characterId: assetId } : { shotId: assetId }),
+    ...extraPayload,
+  }).id;
 }
 
 export function queueAssetImageJob(input: {
@@ -219,8 +266,11 @@ export function queueAssetImageJob(input: {
   kind: "character_image" | "shot_image";
   assetId: string;
   message: string;
+  billedUserId?: string | null;
 }): string {
-  const jobId = queueImageJob(input.projectId, input.kind, input.assetId);
+  const jobId = queueImageJob(input.projectId, input.kind, input.assetId, {
+    billedUserId: input.billedUserId ?? null,
+  });
   setJobProgress(jobId, {
     status: "queued",
     stage: "queued",
