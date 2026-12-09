@@ -64,6 +64,7 @@ export {
   createTeamMember,
   deleteTeamAsset,
   ensureTeamBootstrap,
+  syncSuperadminCredentialsFromEnv,
   getTeamBudgetSnapshot,
   getUserById,
   listCostLedger,

@@ -1,7 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ACCESS_COOKIE_NAME, isAccessConfigured, verifyAccessToken } from "@/lib/access-auth";
 
-const PUBLIC_PATHS = new Set(["/login", "/api/auth/login"]);
+const PUBLIC_PATHS = new Set([
+  "/login",
+  "/register",
+  "/api/auth/login",
+  "/api/auth/logout",
+  "/api/auth/register",
+  "/api/auth/sms/send",
+]);
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

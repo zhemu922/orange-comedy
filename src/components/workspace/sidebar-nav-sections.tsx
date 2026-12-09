@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { SidebarHint } from "@/components/workspace/sidebar-hint";
 import type { ProviderCapabilities as Providers } from "@/lib/types";
 import type { SettingsTab, StudioModule } from "@/lib/workspace-routes";
-import { ChartColumn, Layers3, ScrollText, Server, Trash2, Users } from "lucide-react";
+import { ChartColumn, Layers3, ScrollText, Server, Shield, Trash2, Users } from "lucide-react";
 
 export function SidebarToolsSection({
   collapsed,
@@ -63,23 +63,41 @@ export function SidebarManagementSection({
   studioModule,
   modelTab,
   trashCount,
+  isSuperAdmin,
   onOpenLogs,
   onOpenTrash,
   onOpenTeam,
   onOpenCosts,
+  onOpenAdmin,
 }: {
   collapsed: boolean;
   studioModule: StudioModule;
   modelTab: SettingsTab;
   trashCount: number;
+  isSuperAdmin: boolean;
   onOpenLogs: () => void;
   onOpenTrash: () => void;
   onOpenTeam: () => void;
   onOpenCosts: () => void;
+  onOpenAdmin: () => void;
 }) {
   return (
     <section className="sidebar-menu-section sidebar-management-section" aria-label="管理">
       <div className="side-section-label side-section-spaced">管理</div>
+      {isSuperAdmin ? (
+        <SidebarHint enabled={collapsed} label="用户管理">
+          <Button
+            unstyled
+            variant="default"
+            size="default"
+            className="side-link"
+            aria-label="用户管理"
+            onClick={onOpenAdmin}
+          >
+            <Shield size={17} /> <span>用户管理</span>
+          </Button>
+        </SidebarHint>
+      ) : null}
       <SidebarHint enabled={collapsed} label="团队与预算">
         <Button
           unstyled

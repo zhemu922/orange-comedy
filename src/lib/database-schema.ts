@@ -384,4 +384,91 @@ export function initializeDatabaseSchema(db: Database.Database): void {
       db.exec(`ALTER TABLE cost_ledger ADD COLUMN ${column} INTEGER`);
     }
   }
+
+  const userColumns = db.pragma("table_info(users)") as Array<{ name: string }>;
+  for (const column of [
+    "phone",
+    "phone_verified_at",
+    "email",
+    "email_verified_at",
+    "last_login_at",
+  ] as const) {
+    if (!userColumns.some((item) => item.name === column)) {
+      db.exec(`ALTER TABLE users ADD COLUMN ${column} TEXT`);
+    }
+  }
+  db.exec(`
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_users_phone_unique
+      ON users(phone) WHERE phone IS NOT NULL AND phone != '';
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_unique
+      ON users(email) WHERE email IS NOT NULL AND email != '';
+  `);
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS verification_challenges (
+      id TEXT PRIMARY KEY,
+      channel TEXT NOT NULL CHECK (channel IN ('sms', 'email')),
+      purpose TEXT NOT NULL,
+      target_normalized TEXT NOT NULL,
+      code_hash TEXT NOT NULL,
+      expires_at TEXT NOT NULL,
+      consumed_at TEXT,
+      attempt_count INTEGER NOT NULL DEFAULT 0,
+      created_ip TEXT,
+      user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_verification_target
+      ON verification_challenges(channel, purpose, target_normalized, created_at DESC);
+  `);
+
+  // Explicit org teams: membership is opt-in (create or accept invite), not "all users".
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS org_teams (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      created_by TEXT NOT NULL REFERENCES users(id),
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS org_team_members (
+      team_id TEXT NOT NULL REFERENCES org_teams(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      role TEXT NOT NULL CHECK (role IN ('owner', 'admin', 'editor', 'viewer')),
+      joined_at TEXT NOT NULL,
+      PRIMARY KEY (team_id, user_id)
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_org_team_members_user
+      ON org_team_members(user_id);
+    CREATE TABLE IF NOT EXISTS org_team_invites (
+      id TEXT PRIMARY KEY,
+      team_id TEXT NOT NULL REFERENCES org_teams(id) ON DELETE CASCADE,
+      invitee_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      role TEXT NOT NULL CHECK (role IN ('admin', 'editor', 'viewer')),
+      invited_by TEXT NOT NULL REFERENCES users(id),
+      status TEXT NOT NULL CHECK (status IN ('pending', 'accepted', 'cancelled', 'rejected')),
+      created_at TEXT NOT NULL,
+      decided_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_org_team_invites_invitee
+      ON org_team_invites(invitee_user_id, status, created_at DESC);
+    CREATE TABLE IF NOT EXISTS org_team_removal_requests (
+      id TEXT PRIMARY KEY,
+      team_id TEXT NOT NULL REFERENCES org_teams(id) ON DELETE CASCADE,
+      target_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      requested_by TEXT NOT NULL REFERENCES users(id),
+      status TEXT NOT NULL CHECK (status IN ('pending', 'approved', 'rejected')),
+      created_at TEXT NOT NULL,
+      decided_at TEXT,
+      decided_by TEXT REFERENCES users(id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_org_team_removal_pending
+      ON org_team_removal_requests(team_id, status, created_at DESC);
+    CREATE TABLE IF NOT EXISTS org_team_budgets (
+      team_id TEXT PRIMARY KEY REFERENCES org_teams(id) ON DELETE CASCADE,
+      monthly_limit_cents INTEGER,
+      currency TEXT NOT NULL DEFAULT 'CNY',
+      updated_at TEXT NOT NULL
+    );
+  `);
 }

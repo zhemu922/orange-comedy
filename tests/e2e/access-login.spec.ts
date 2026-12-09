@@ -13,7 +13,7 @@ test("protects workspace pages and data APIs before login", async ({ page, reque
 
 test("returns to the requested workspace after successful login", async ({ page, context }) => {
   await page.goto("/projects");
-  await page.getByLabel("用户名").fill("owner");
+  await page.getByLabel("账号").fill("owner");
   await page.getByLabel("密码").fill(testPassword);
   await page.getByRole("button", { name: "进入工作区" }).click();
 
@@ -28,12 +28,12 @@ test("returns to the requested workspace after successful login", async ({ page,
 
 test("shows an error and creates no session for an invalid password", async ({ page, context }) => {
   await page.goto("/login");
-  await page.getByLabel("用户名").fill("owner");
+  await page.getByLabel("账号").fill("owner");
   await page.getByLabel("密码").fill("invalid-password-for-e2e-test");
   await page.getByRole("button", { name: "进入工作区" }).click();
 
   await expect(
-    page.locator(".access-login-error").filter({ hasText: "用户名或密码不正确" }),
+    page.locator(".access-login-error").filter({ hasText: "账号或密码不正确" }),
   ).toBeVisible();
   expect((await context.cookies()).some((cookie) => cookie.name === "orange_comedy_session")).toBe(
     false,

@@ -613,10 +613,110 @@ export function parseLoginInput(value: unknown): ValidationResult<LoginInput> {
   // Backward-compatible: password-only body logs in as owner during migration.
   const password = typeof value.password === "string" ? value.password : "";
   if (!password) return { ok: false, error: "请输入密码。" };
-  if (password.length < 12) return { ok: false, error: "密码至少 12 个字符。" };
+  if (password.length < 8) return { ok: false, error: "密码至少 8 个字符。" };
   const resolvedUsername = username || (typeof value.username !== "string" ? "owner" : "");
-  if (!resolvedUsername) return { ok: false, error: "请输入用户名。" };
+  if (!resolvedUsername) return { ok: false, error: "请输入账号。" };
   return { ok: true, data: { username: resolvedUsername, password } };
+}
+
+export type RegisterInputBody = {
+  username: string;
+  displayName: string;
+  password: string;
+  confirmPassword: string;
+  phone: string;
+  smsCode: string;
+  inviteCode?: string;
+};
+
+export function parseRegisterInput(value: unknown): ValidationResult<RegisterInputBody> {
+  if (!isRecord(value)) return { ok: false, error: "请求内容必须是 JSON 对象。" };
+  if (typeof value.username !== "string" || !value.username.trim())
+    return { ok: false, error: "请填写用户名。" };
+  if (typeof value.displayName !== "string" || !value.displayName.trim())
+    return { ok: false, error: "请填写显示名。" };
+  if (typeof value.password !== "string") return { ok: false, error: "请输入密码。" };
+  if (typeof value.confirmPassword !== "string") return { ok: false, error: "请再次输入密码。" };
+  if (typeof value.phone !== "string" || !value.phone.trim())
+    return { ok: false, error: "请填写手机号。" };
+  if (typeof value.smsCode !== "string" || !value.smsCode.trim())
+    return { ok: false, error: "请填写短信验证码。" };
+  const inviteCode =
+    typeof value.inviteCode === "string" && value.inviteCode.trim()
+      ? value.inviteCode.trim()
+      : undefined;
+  return {
+    ok: true,
+    data: {
+      username: value.username.trim(),
+      displayName: value.displayName.trim(),
+      password: value.password,
+      confirmPassword: value.confirmPassword,
+      phone: value.phone.trim(),
+      smsCode: value.smsCode.trim(),
+      inviteCode,
+    },
+  };
+}
+
+export type SmsSendInput = {
+  phone: string;
+  purpose: "register" | "rebind_phone";
+};
+
+export function parseSmsSendInput(value: unknown): ValidationResult<SmsSendInput> {
+  if (!isRecord(value)) return { ok: false, error: "请求内容必须是 JSON 对象。" };
+  if (typeof value.phone !== "string" || !value.phone.trim())
+    return { ok: false, error: "请填写手机号。" };
+  if (value.purpose !== "register" && value.purpose !== "rebind_phone")
+    return { ok: false, error: "验证码用途无效。" };
+  return { ok: true, data: { phone: value.phone.trim(), purpose: value.purpose } };
+}
+
+export type EmailBindSendInput = { email: string };
+
+export function parseEmailBindSendInput(value: unknown): ValidationResult<EmailBindSendInput> {
+  if (!isRecord(value)) return { ok: false, error: "请求内容必须是 JSON 对象。" };
+  if (typeof value.email !== "string" || !value.email.trim())
+    return { ok: false, error: "请填写邮箱。" };
+  return { ok: true, data: { email: value.email.trim() } };
+}
+
+export type EmailBindConfirmInput = { email: string; code: string };
+
+export function parseEmailBindConfirmInput(
+  value: unknown,
+): ValidationResult<EmailBindConfirmInput> {
+  if (!isRecord(value)) return { ok: false, error: "请求内容必须是 JSON 对象。" };
+  if (typeof value.email !== "string" || !value.email.trim())
+    return { ok: false, error: "请填写邮箱。" };
+  if (typeof value.code !== "string" || !value.code.trim())
+    return { ok: false, error: "请填写邮箱验证码。" };
+  return { ok: true, data: { email: value.email.trim(), code: value.code.trim() } };
+}
+
+export type PhoneRebindInput = { phone: string; smsCode: string };
+
+export function parsePhoneRebindInput(value: unknown): ValidationResult<PhoneRebindInput> {
+  if (!isRecord(value)) return { ok: false, error: "请求内容必须是 JSON 对象。" };
+  if (typeof value.phone !== "string" || !value.phone.trim())
+    return { ok: false, error: "请填写手机号。" };
+  if (typeof value.smsCode !== "string" || !value.smsCode.trim())
+    return { ok: false, error: "请填写短信验证码。" };
+  return { ok: true, data: { phone: value.phone.trim(), smsCode: value.smsCode.trim() } };
+}
+
+export type AdminUserPatchInput = { active?: boolean };
+
+export function parseAdminUserPatchInput(value: unknown): ValidationResult<AdminUserPatchInput> {
+  if (!isRecord(value)) return { ok: false, error: "请求内容必须是 JSON 对象。" };
+  const patch: AdminUserPatchInput = {};
+  if (value.active !== undefined) {
+    if (typeof value.active !== "boolean") return { ok: false, error: "active 须为布尔值。" };
+    patch.active = value.active;
+  }
+  if (patch.active === undefined) return { ok: false, error: "没有可更新的字段。" };
+  return { ok: true, data: patch };
 }
 
 export function parseTeamMemberCreateInput(value: unknown): ValidationResult<{

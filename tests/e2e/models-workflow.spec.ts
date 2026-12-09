@@ -7,7 +7,7 @@ test("separates read-only catalog, provider connections, and creation drawers", 
 }) => {
   test.setTimeout(60_000);
   await page.goto("/settings/models");
-  await page.getByLabel("用户名").fill("owner");
+  await page.getByLabel("账号").fill("owner");
   await page.getByLabel("密码").fill(testPassword);
   await page.getByRole("button", { name: "进入工作区" }).click();
 

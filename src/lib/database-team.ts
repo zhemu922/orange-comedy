@@ -4,6 +4,12 @@ import { randomUUID } from "node:crypto";
 import { db } from "./database-connection";
 import { hashPassword } from "./password";
 import { getAccessPassword, isAccessConfigured } from "./access-auth-config";
+import {
+  getSuperadminPasswordOverride,
+  getSuperadminPhone,
+  getSuperadminUsername,
+} from "./auth-config";
+import { normalizePhone } from "./phone";
 import type {
   CostCategory,
   CostDashboard,
@@ -204,6 +210,22 @@ export function removeTeamMember(userId: string, transferToUserId: string): void
   run.immediate();
 }
 
+export function listRateCard(): CostRateCardEntry[] {
+  const rates = db
+    .prepare(
+      "SELECT id, category, unit, unit_cost_cents, label, updated_at FROM cost_rate_card ORDER BY category, label",
+    )
+    .all() as Array<Record<string, unknown>>;
+  return rates.map((row) => ({
+    id: String(row.id),
+    category: row.category as CostCategory,
+    unit: String(row.unit),
+    unitCostCents: Number(row.unit_cost_cents),
+    label: String(row.label),
+    updatedAt: String(row.updated_at),
+  }));
+}
+
 export function getTeamBudgetSnapshot(): TeamBudgetSnapshot {
   const since = monthStartIso();
   const budget = db
@@ -214,11 +236,6 @@ export function getTeamBudgetSnapshot(): TeamBudgetSnapshot {
       "SELECT COALESCE(SUM(amount_cents), 0) AS total FROM cost_ledger WHERE created_at >= ?",
     )
     .get(since) as { total: number };
-  const rates = db
-    .prepare(
-      "SELECT id, category, unit, unit_cost_cents, label, updated_at FROM cost_rate_card ORDER BY category, label",
-    )
-    .all() as Array<Record<string, unknown>>;
 
   return {
     teamMonthlyLimitCents:
@@ -227,14 +244,7 @@ export function getTeamBudgetSnapshot(): TeamBudgetSnapshot {
         : Number(budget.monthly_limit_cents),
     teamSpentThisMonthCents: Number(spent.total ?? 0),
     currency: String(budget?.currency ?? "CNY"),
-    rates: rates.map((row) => ({
-      id: String(row.id),
-      category: row.category as CostCategory,
-      unit: String(row.unit),
-      unitCostCents: Number(row.unit_cost_cents),
-      label: String(row.label),
-      updatedAt: String(row.updated_at),
-    })),
+    rates: listRateCard(),
   };
 }
 
@@ -639,22 +649,77 @@ export function countUsers(): number {
   return Number(row.total ?? 0);
 }
 
-/** Create default owner + rate card when the workspace has no users yet. */
-export function ensureTeamBootstrap(): void {
-  if (countUsers() > 0) return;
-  if (!isAccessConfigured()) return;
+let superadminSyncedThisProcess = false;
 
+/**
+ * Align owner username/password with env. Intentionally not called on every
+ * authenticated request — scrypt hashing would stall navigation.
+ */
+export function syncSuperadminCredentialsFromEnv(): void {
+  if (!isAccessConfigured()) return;
+  if (superadminSyncedThisProcess) return;
+  if (countUsers() === 0) return;
+
+  const password = getSuperadminPasswordOverride() ?? getAccessPassword();
+  const username = getSuperadminUsername();
+  const now = new Date().toISOString();
+  const phoneRaw = getSuperadminPhone();
+  const phone = phoneRaw ? normalizePhone(phoneRaw) : null;
+  const owner = db
+    .prepare("SELECT id FROM users WHERE role = 'owner' ORDER BY created_at ASC LIMIT 1")
+    .get() as { id: string } | undefined;
+  if (!owner) return;
+
+  db.prepare(
+    `UPDATE users
+     SET username = ?,
+         display_name = CASE
+           WHEN display_name IS NULL OR trim(display_name) = '' THEN 'Super Admin'
+           ELSE display_name
+         END,
+         password_hash = ?,
+         updated_at = ?
+     WHERE id = ?`,
+  ).run(username, hashPassword(password), now, owner.id);
+
+  if (phone) {
+    db.prepare(
+      `UPDATE users SET phone = ?, phone_verified_at = COALESCE(phone_verified_at, ?), updated_at = ?
+       WHERE id = ?`,
+    ).run(phone, now, now, owner.id);
+  }
+
+  superadminSyncedThisProcess = true;
+}
+
+/** Ensure superadmin (owner) exists. Hot path — must stay cheap when users already exist. */
+export function ensureTeamBootstrap(): void {
+  if (!isAccessConfigured()) return;
+  if (countUsers() > 0) return;
+
+  const password = getSuperadminPasswordOverride() ?? getAccessPassword();
+  const username = getSuperadminUsername();
   const now = new Date().toISOString();
   const ownerId = randomUUID();
-  const password = getAccessPassword();
-  const username =
-    (process.env.ORANGECOMEDY_OWNER_USERNAME ?? "owner").trim().toLowerCase() || "owner";
+  const phoneRaw = getSuperadminPhone();
+  const phone = phoneRaw ? normalizePhone(phoneRaw) : null;
 
   const seed = db.transaction(() => {
     db.prepare(
-      `INSERT INTO users (id, username, display_name, password_hash, role, active, created_at, updated_at)
-       VALUES (?, ?, ?, ?, 'owner', 1, ?, ?)`,
-    ).run(ownerId, username, "Owner", hashPassword(password), now, now);
+      `INSERT INTO users (
+         id, username, display_name, password_hash, role, active,
+         phone, phone_verified_at, created_at, updated_at
+       ) VALUES (?, ?, ?, ?, 'owner', 1, ?, ?, ?, ?)`,
+    ).run(
+      ownerId,
+      username,
+      "Super Admin",
+      hashPassword(password),
+      phone,
+      phone ? now : null,
+      now,
+      now,
+    );
 
     db.prepare(
       `INSERT INTO team_budget (id, monthly_limit_cents, currency, updated_at)
@@ -682,4 +747,5 @@ export function ensureTeamBootstrap(): void {
     db.prepare("UPDATE projects SET owner_user_id = ? WHERE owner_user_id IS NULL").run(ownerId);
   });
   seed.immediate();
+  superadminSyncedThisProcess = true;
 }

@@ -49,7 +49,9 @@ export type WorkspaceSidebarProps = {
   onOpenTrash: () => void;
   onOpenTeam: () => void;
   onOpenCosts: () => void;
+  onOpenAdmin: () => void;
   onOpenSettings: (tab: SettingsDestination) => void;
+  isSuperAdmin?: boolean;
 };
 
 export function WorkspaceSidebar({
@@ -79,7 +81,9 @@ export function WorkspaceSidebar({
   onOpenTrash,
   onOpenTeam,
   onOpenCosts,
+  onOpenAdmin,
   onOpenSettings,
+  isSuperAdmin = false,
 }: WorkspaceSidebarProps) {
   const [sessionQuery, setSessionQuery] = useState("");
   const searchQuery = sessionQuery.trim().toLocaleLowerCase();
@@ -173,10 +177,12 @@ export function WorkspaceSidebar({
           studioModule={studioModule}
           modelTab={modelTab}
           trashCount={trashCount}
+          isSuperAdmin={isSuperAdmin}
           onOpenLogs={onOpenLogs}
           onOpenTrash={onOpenTrash}
           onOpenTeam={onOpenTeam}
           onOpenCosts={onOpenCosts}
+          onOpenAdmin={onOpenAdmin}
         />
         <SidebarProfile
           collapsed={collapsed}

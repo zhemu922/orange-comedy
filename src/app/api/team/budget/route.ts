@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { requirePermission } from "@/lib/access-auth";
+import { requireApiUser } from "@/lib/access-auth";
 import { parseTeamBudgetInput } from "@/lib/request-validation";
 import { saveTeamBudget } from "@/server/team/team-service";
 
 export const runtime = "nodejs";
 
 export async function PATCH(request: Request) {
-  const auth = requirePermission(request, "manage_budget");
+  const auth = requireApiUser(request);
   if ("response" in auth) return auth.response;
   const parsed = parseTeamBudgetInput(await request.json().catch(() => null));
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });

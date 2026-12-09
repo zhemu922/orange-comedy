@@ -105,8 +105,60 @@
   line-height: 1.5;
 }
 
+.access-register-card {
+  width: min(100%, 440px);
+}
+
+.access-inline-fields {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.access-checkbox-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--label-secondary);
+  font-size: var(--text-caption);
+  font-weight: 500;
+}
+
+.access-checkbox-row input {
+  width: 16px;
+  height: 16px;
+}
+
+.access-field-hint,
+.access-switch-link {
+  margin: 0;
+  color: var(--label-secondary);
+  font-size: var(--text-caption);
+  line-height: 1.5;
+}
+
+.access-switch-link a {
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.access-switch-link a:hover {
+  text-decoration: underline;
+}
+
+.access-switch-link a:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
 @media (max-width: 520px) {
   .access-login-card {
     padding: 28px 22px;
+  }
+
+  .access-inline-fields {
+    grid-template-columns: 1fr;
   }
 }

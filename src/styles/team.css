@@ -61,6 +61,13 @@
   background: var(--canvas);
 }
 
+.team-member-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+
 .team-member-card p {
   margin: var(--space-1) 0 0;
   font-size: var(--text-caption);
@@ -165,4 +172,107 @@
   border-radius: inherit;
   background: var(--foreground);
   opacity: 0.72;
+}
+
+.settings-page,
+.account-profile-page,
+.admin-users-page {
+  width: min(100%, 880px);
+  margin: 0 auto;
+  padding: var(--page-gutter);
+  display: grid;
+  gap: var(--space-6);
+}
+
+.settings-page-header h1 {
+  margin: 0 0 var(--space-2);
+  font-family: var(--serif);
+  font-size: var(--text-title);
+}
+
+.settings-page-header p,
+.account-profile-message {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-body);
+}
+
+.account-profile-card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.account-profile-card h2 {
+  margin: 0;
+  font-size: var(--text-body);
+}
+
+.account-profile-meta {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.account-profile-meta div {
+  display: grid;
+  gap: 4px;
+}
+
+.account-profile-meta dt {
+  color: var(--muted-foreground);
+  font-size: var(--text-caption);
+}
+
+.account-profile-meta dd {
+  margin: 0;
+  font-size: var(--text-body);
+}
+
+.account-profile-form {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 480px;
+}
+
+.admin-users-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.admin-users-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-caption);
+}
+
+.admin-users-table th,
+.admin-users-table td {
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.admin-users-table th {
+  color: var(--muted-foreground);
+  font-weight: 600;
+}
+
+.admin-users-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.admin-user-name {
+  display: grid;
+  gap: 2px;
+}
+
+.admin-user-name span {
+  color: var(--muted-foreground);
 }

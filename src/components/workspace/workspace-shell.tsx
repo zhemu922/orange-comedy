@@ -11,7 +11,7 @@ import {
 } from "@/lib/workspace-routes";
 import { Menu, X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { startTransition, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useWorkspaceActions } from "./use-workspace-actions";
 import { useWorkspace } from "./workspace-provider";
 
@@ -22,15 +22,15 @@ function routeFromHref(href: string): WorkspaceRoute {
   return resolveWorkspaceRoute(path, search);
 }
 
-function routesMatch(left: WorkspaceRoute, right: WorkspaceRoute): boolean {
-  return (
-    left.module === right.module &&
-    left.page === right.page &&
-    (left.projectId ?? "") === (right.projectId ?? "") &&
-    (left.sessionId ?? "") === (right.sessionId ?? "") &&
-    left.modelTab === right.modelTab &&
-    (left.modelVendorId ?? "") === (right.modelVendorId ?? "")
-  );
+function hrefParts(href: string): { path: string; search: string } {
+  const queryIndex = href.indexOf("?");
+  if (queryIndex < 0) return { path: href, search: "" };
+  return { path: href.slice(0, queryIndex), search: href.slice(queryIndex + 1) };
+}
+
+function sameLocation(href: string, pathname: string, search: string): boolean {
+  const target = hrefParts(href);
+  return target.path === pathname && target.search === search;
 }
 
 /** Static workspace destinations worth warming before the first click. */
@@ -40,6 +40,9 @@ const PREFETCH_HREFS = [
   workspacePaths.skills,
   workspacePaths.trash,
   workspacePaths.logs,
+  workspacePaths.team,
+  workspacePaths.costs,
+  workspacePaths.profile,
   workspacePaths.models("overview"),
 ] as const;
 
@@ -53,6 +56,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [mobileNav, setMobileNav] = useState(false);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
   const prefetchedRef = useRef(new Set<string>());
 
@@ -71,14 +75,17 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
 
   function navigate(path: string) {
     setMobileNav(false);
-    const next = routeFromHref(path);
-    if (routesMatch(next, route)) {
+    // Compare real URL — settings pages (team/costs/admin/profile) share the same
+    // coarse WorkspaceRoute and must still push between each other.
+    if (sameLocation(path, pathname, query.toString())) {
       setPendingHref(null);
       return;
     }
     setPendingHref(path);
     prefetchPath(path);
-    router.push(path);
+    startTransition(() => {
+      router.push(path);
+    });
   }
 
   useEffect(() => {
@@ -90,15 +97,35 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
     }
   }, [router]);
 
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const payload = (await response.json().catch(() => ({}))) as {
+          user?: { isSuperAdmin?: boolean };
+        };
+        if (!cancelled) setIsSuperAdmin(Boolean(payload.user?.isSuperAdmin));
+      })
+      .catch(() => {
+        /* ignore */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   function openSettings(tab: SettingsTab = "text") {
     const kind = tab === "text" || tab === "image" || tab === "video";
     navigate(workspacePaths.models(kind && !workspace.providers[tab] ? "vendors" : tab));
   }
 
   useEffect(() => {
-    if (!pendingRoute) return;
-    if (routesMatch(pendingRoute, route)) setPendingHref(null);
-  }, [pendingRoute, route]);
+    if (!pendingHref) return;
+    if (!sameLocation(pendingHref, pathname, query.toString())) return;
+    const timer = window.setTimeout(() => setPendingHref(null), 0);
+    return () => window.clearTimeout(timer);
+  }, [pendingHref, pathname, query]);
 
   useEffect(() => {
     contentRef.current?.scrollTo({ top: 0, left: 0 });
@@ -150,7 +177,9 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
         onOpenTrash={() => navigate(workspacePaths.trash)}
         onOpenTeam={() => navigate(workspacePaths.team)}
         onOpenCosts={() => navigate(workspacePaths.costs)}
+        onOpenAdmin={() => navigate(workspacePaths.admin)}
         onOpenSettings={openSettings}
+        isSuperAdmin={isSuperAdmin}
       />
       <section className="main-column">
         <header className="topbar">
