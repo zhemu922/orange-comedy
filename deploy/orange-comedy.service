@@ -1,0 +1,16 @@
+[Unit]
+Description=OrangeComedy Next.js app
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/orange-comedy
+EnvironmentFile=/opt/orange-comedy/.env.production
+ExecStart=/bin/bash -lc 'source "$HOME/.nvm/nvm.sh" && npm run start'
+Restart=on-failure
+RestartSec=5
+User=root
+Group=root
+
+[Install]
+WantedBy=multi-user.target
