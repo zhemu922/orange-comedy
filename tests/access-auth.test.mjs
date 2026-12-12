@@ -20,3 +20,28 @@ test("signed access tokens validate, expire, and reject tampering", () => {
     else process.env.ORANGECOMEDY_ACCESS_PASSWORD = previousPassword;
   }
 });
+
+test("access cookies honor ORANGECOMEDY_COOKIE_SECURE override", () => {
+  const previousNodeEnv = process.env.NODE_ENV;
+  const previousCookieSecure = process.env.ORANGECOMEDY_COOKIE_SECURE;
+  process.env.NODE_ENV = "production";
+  try {
+    delete process.env.ORANGECOMEDY_COOKIE_SECURE;
+    assert.match(auth.accessCookie("tok"), /; Secure(?:;|$)/);
+    assert.match(auth.clearAccessCookie(), /; Secure(?:;|$)/);
+
+    process.env.ORANGECOMEDY_COOKIE_SECURE = "false";
+    assert.equal(auth.isAccessCookieSecure(), false);
+    assert.doesNotMatch(auth.accessCookie("tok"), /; Secure(?:;|$)/);
+    assert.doesNotMatch(auth.clearAccessCookie(), /; Secure(?:;|$)/);
+
+    process.env.ORANGECOMEDY_COOKIE_SECURE = "true";
+    assert.equal(auth.isAccessCookieSecure(), true);
+    assert.match(auth.accessCookie("tok"), /; Secure(?:;|$)/);
+  } finally {
+    if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousNodeEnv;
+    if (previousCookieSecure === undefined) delete process.env.ORANGECOMEDY_COOKIE_SECURE;
+    else process.env.ORANGECOMEDY_COOKIE_SECURE = previousCookieSecure;
+  }
+});

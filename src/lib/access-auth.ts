@@ -1,10 +1,10 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { getAccessPassword, isAccessConfigured } from "./access-auth-config";
+import { getAccessPassword, isAccessConfigured, isAccessCookieSecure } from "./access-auth-config";
 import type { SessionUser, TeamPermission } from "./team-types";
 import { roleHasPermission } from "./team-types";
 
-export { getAccessPassword, isAccessConfigured } from "./access-auth-config";
+export { getAccessPassword, isAccessConfigured, isAccessCookieSecure } from "./access-auth-config";
 
 export const ACCESS_COOKIE_NAME = "orange_comedy_session";
 const SESSION_TTL_SECONDS = 8 * 60 * 60;
@@ -136,11 +136,11 @@ export function requirePermission(
 }
 
 export function accessCookie(token: string): string {
-  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  const secure = isAccessCookieSecure() ? "; Secure" : "";
   return `${ACCESS_COOKIE_NAME}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${SESSION_TTL_SECONDS}${secure}`;
 }
 
 export function clearAccessCookie(): string {
-  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  const secure = isAccessCookieSecure() ? "; Secure" : "";
   return `${ACCESS_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0${secure}`;
 }
